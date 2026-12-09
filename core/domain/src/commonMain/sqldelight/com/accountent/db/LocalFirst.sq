@@ -60,3 +60,139 @@ WHERE mutation_id = ?;
 recordOutboxFailure:
 UPDATE local_sync_outbox SET attempt_count = attempt_count + 1, last_error = ?
 WHERE mutation_id = ?;
+
+
+CREATE TABLE local_documents (
+    id TEXT NOT NULL PRIMARY KEY,
+    business_id TEXT NOT NULL REFERENCES local_business_profile(id),
+    party_id TEXT NOT NULL REFERENCES local_parties(id),
+    document_type TEXT NOT NULL CHECK (document_type IN ('SALE','PURCHASE','SALE_RETURN','PURCHASE_RETURN','QUOTE')),
+    document_number TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('DRAFT','POSTED','VOID')),
+    document_date TEXT NOT NULL,
+    due_date TEXT,
+    subtotal_paise INTEGER NOT NULL DEFAULT 0,
+    discount_paise INTEGER NOT NULL DEFAULT 0,
+    tax_paise INTEGER NOT NULL DEFAULT 0,
+    total_paise INTEGER NOT NULL DEFAULT 0,
+    paid_paise INTEGER NOT NULL DEFAULT 0,
+    revision INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(business_id, document_type, document_number),
+    CHECK (total_paise >= 0),
+    CHECK (paid_paise >= 0)
+);
+
+CREATE TABLE local_document_lines (
+    id TEXT NOT NULL PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES local_documents(id) ON DELETE CASCADE,
+    item_id TEXT REFERENCES local_items(id),
+    description TEXT NOT NULL,
+    quantity_milli INTEGER NOT NULL,
+    unit_code TEXT NOT NULL,
+    unit_price_paise INTEGER NOT NULL,
+    discount_paise INTEGER NOT NULL DEFAULT 0,
+    gst_rate_bps INTEGER NOT NULL DEFAULT 0,
+    taxable_paise INTEGER NOT NULL,
+    cgst_paise INTEGER NOT NULL DEFAULT 0,
+    sgst_paise INTEGER NOT NULL DEFAULT 0,
+    igst_paise INTEGER NOT NULL DEFAULT 0,
+    line_total_paise INTEGER NOT NULL,
+    CHECK (quantity_milli > 0),
+    CHECK (unit_price_paise >= 0),
+    CHECK (gst_rate_bps BETWEEN 0 AND 10000)
+);
+
+CREATE TABLE local_payments (
+    id TEXT NOT NULL PRIMARY KEY,
+    business_id TEXT NOT NULL REFERENCES local_business_profile(id),
+    party_id TEXT NOT NULL REFERENCES local_parties(id),
+    payment_number TEXT NOT NULL,
+    direction TEXT NOT NULL CHECK (direction IN ('RECEIVED','PAID')),
+    payment_method TEXT NOT NULL CHECK (payment_method IN ('CASH','UPI','BANK','CHEQUE','CARD','OTHER')),
+    amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+    payment_date TEXT NOT NULL,
+    reference TEXT,
+    status TEXT NOT NULL CHECK (status IN ('POSTED','VOID')),
+    revision INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    UNIQUE(business_id, payment_number)
+);
+
+CREATE TABLE local_payment_allocations (
+    id TEXT NOT NULL PRIMARY KEY,
+    payment_id TEXT NOT NULL REFERENCES local_payments(id),
+    document_id TEXT NOT NULL REFERENCES local_documents(id),
+    amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+    UNIQUE(payment_id, document_id)
+);
+
+CREATE TABLE local_expenses (
+    id TEXT NOT NULL PRIMARY KEY,
+    business_id TEXT NOT NULL REFERENCES local_business_profile(id),
+    category TEXT NOT NULL,
+    description TEXT NOT NULL,
+    amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+    payment_method TEXT NOT NULL CHECK (payment_method IN ('CASH','UPI','BANK','CHEQUE','CARD','OTHER')),
+    expense_date TEXT NOT NULL,
+    reference TEXT,
+    status TEXT NOT NULL CHECK (status IN ('POSTED','VOID')),
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE local_journal_entries (
+    id TEXT NOT NULL PRIMARY KEY,
+    business_id TEXT NOT NULL REFERENCES local_business_profile(id),
+    source_type TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    entry_date TEXT NOT NULL,
+    memo TEXT,
+    status TEXT NOT NULL CHECK (status IN ('POSTED','REVERSED')),
+    created_at TEXT NOT NULL,
+    UNIQUE(source_type, source_id)
+);
+
+CREATE TABLE local_journal_lines (
+    id TEXT NOT NULL PRIMARY KEY,
+    journal_entry_id TEXT NOT NULL REFERENCES local_journal_entries(id) ON DELETE CASCADE,
+    account_code TEXT NOT NULL,
+    debit_paise INTEGER NOT NULL DEFAULT 0,
+    credit_paise INTEGER NOT NULL DEFAULT 0,
+    CHECK ((debit_paise > 0 AND credit_paise = 0) OR
+           (credit_paise > 0 AND debit_paise = 0))
+);
+
+CREATE TABLE local_stock_movements (
+    id TEXT NOT NULL PRIMARY KEY,
+    business_id TEXT NOT NULL REFERENCES local_business_profile(id),
+    item_id TEXT NOT NULL REFERENCES local_items(id),
+    source_type TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    quantity_milli INTEGER NOT NULL,
+    unit_cost_paise INTEGER NOT NULL DEFAULT 0,
+    movement_date TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE(source_type, source_id, item_id)
+);
+
+CREATE INDEX local_documents_party_date_idx ON local_documents(party_id, document_date);
+CREATE INDEX local_payments_party_date_idx ON local_payments(party_id, payment_date);
+CREATE INDEX local_expenses_business_date_idx ON local_expenses(business_id, expense_date);
+CREATE INDEX local_journal_business_date_idx ON local_journal_entries(business_id, entry_date);
+CREATE INDEX local_stock_item_date_idx ON local_stock_movements(item_id, movement_date);
+
+listPartyDocuments:
+SELECT * FROM local_documents WHERE party_id = ? ORDER BY document_date DESC;
+
+listPartyPayments:
+SELECT * FROM local_payments WHERE party_id = ? ORDER BY payment_date DESC;
+
+listBusinessExpenses:
+SELECT * FROM local_expenses WHERE business_id = ? ORDER BY expense_date DESC;
+
+getItemStockMilli:
+SELECT COALESCE(SUM(quantity_milli), 0) FROM local_stock_movements WHERE item_id = ?;
+
+getJournalLines:
+SELECT * FROM local_journal_lines WHERE journal_entry_id = ?;
