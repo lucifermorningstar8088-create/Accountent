@@ -42,7 +42,7 @@ CREATE TABLE local_sync_outbox (
     attempt_count INTEGER NOT NULL DEFAULT 0,
     last_error TEXT,
     server_revision INTEGER,
-    UNIQUE(entity_type, entity_id, operation)
+    conflict INTEGER NOT NULL DEFAULT 0 CHECK (conflict IN (0,1))
 );
 
 CREATE INDEX local_outbox_pending_idx ON local_sync_outbox(attempt_count, created_at);
@@ -50,7 +50,11 @@ CREATE INDEX local_parties_business_idx ON local_parties(business_id, name);
 CREATE INDEX local_items_business_idx ON local_items(business_id, name);
 
 selectPendingOutbox:
-SELECT * FROM local_sync_outbox WHERE server_revision IS NULL
+SELECT mutation_id AS mutationId, business_id AS businessId, entity_type AS entityType,
+       entity_id AS entityId, operation, payload_json AS payloadJson,
+       created_at AS createdAt, attempt_count AS attemptCount
+FROM local_sync_outbox
+WHERE server_revision IS NULL AND conflict = 0
 ORDER BY created_at LIMIT ?;
 
 markOutboxSynced:
@@ -60,6 +64,16 @@ WHERE mutation_id = ?;
 recordOutboxFailure:
 UPDATE local_sync_outbox SET attempt_count = attempt_count + 1, last_error = ?
 WHERE mutation_id = ?;
+
+markOutboxConflict:
+UPDATE local_sync_outbox SET conflict = 1, last_error = ?
+WHERE mutation_id = ?;
+
+insertOutbox:
+INSERT OR IGNORE INTO local_sync_outbox(
+    mutation_id, business_id, entity_type, entity_id, operation,
+    payload_json, created_at, attempt_count
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 
 
 CREATE TABLE local_documents (

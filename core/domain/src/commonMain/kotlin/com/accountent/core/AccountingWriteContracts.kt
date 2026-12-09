@@ -5,16 +5,16 @@ package com.accountent.core
  * Platform adapters must implement this using one SQLite transaction.
  */
 interface AccountingTransaction {
-    suspend fun saveInvoice(invoice: Invoice)
-    suspend fun saveInvoiceLines(invoiceId: InvoiceId, lines: List<InvoiceLine>)
-    suspend fun savePayment(payment: Payment)
-    suspend fun saveAllocations(paymentId: PaymentId, allocations: List<PaymentAllocation>)
-    suspend fun saveJournal(entry: JournalEntry)
-    suspend fun enqueue(mutation: OutboxMutation)
+    fun saveInvoice(invoice: Invoice)
+    fun saveInvoiceLines(invoiceId: InvoiceId, lines: List<InvoiceLine>)
+    fun savePayment(payment: Payment)
+    fun saveAllocations(paymentId: PaymentId, allocations: List<PaymentAllocation>)
+    fun saveJournal(entry: JournalEntry)
+    fun enqueue(mutation: OutboxMutation)
 }
 
 interface LocalAccountingDatabase {
-    suspend fun <T> transaction(block: suspend (AccountingTransaction) -> T): T
+    fun <T> transaction(block: (AccountingTransaction) -> T): T
 }
 
 data class PostInvoiceCommand(

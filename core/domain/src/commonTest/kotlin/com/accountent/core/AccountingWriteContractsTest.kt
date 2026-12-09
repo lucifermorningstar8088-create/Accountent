@@ -7,23 +7,27 @@ import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.runTest
 
 class AccountingWriteContractsTest {
-    private class FakeDatabase : LocalAccountingDatabase {
+    private class FakeDatabase(private val failOn: String? = null) : LocalAccountingDatabase {
         val events = mutableListOf<String>()
-        override suspend fun <T> transaction(block: suspend (AccountingTransaction) -> T): T {
-            events += "begin"
+        private fun record(event: String) {
+            events += event
+            if (event == failOn) error("Simulated storage failure at $event")
+        }
+        override fun <T> transaction(block: (AccountingTransaction) -> T): T {
+            record("begin")
             return try {
                 val result = block(object : AccountingTransaction {
-                    override suspend fun saveInvoice(invoice: Invoice) { events += "invoice" }
-                    override suspend fun saveInvoiceLines(invoiceId: InvoiceId, lines: List<InvoiceLine>) { events += "lines" }
-                    override suspend fun savePayment(payment: Payment) { events += "payment" }
-                    override suspend fun saveAllocations(paymentId: PaymentId, allocations: List<PaymentAllocation>) { events += "allocations" }
-                    override suspend fun saveJournal(entry: JournalEntry) { events += "journal" }
-                    override suspend fun enqueue(mutation: OutboxMutation) { events += "outbox" }
+                    override fun saveInvoice(invoice: Invoice) { record("invoice") }
+                    override fun saveInvoiceLines(invoiceId: InvoiceId, lines: List<InvoiceLine>) { record("lines") }
+                    override fun savePayment(payment: Payment) { record("payment") }
+                    override fun saveAllocations(paymentId: PaymentId, allocations: List<PaymentAllocation>) { record("allocations") }
+                    override fun saveJournal(entry: JournalEntry) { record("journal") }
+                    override fun enqueue(mutation: OutboxMutation) { record("outbox") }
                 })
-                events += "commit"
+                record("commit")
                 result
             } catch (error: Throwable) {
-                events += "rollback"
+                record("rollback")
                 throw error
             }
         }
@@ -89,6 +93,16 @@ class AccountingWriteContractsTest {
             mutation
         ))
         assertEquals(listOf("begin", "payment", "allocations", "journal", "outbox", "commit"), db.events)
+    }
+
+    @Test fun storageFailureRollsBackAndPropagates() = runTest {
+        val db = FakeDatabase(failOn = "outbox")
+        val service = AccountingWriteService(db)
+        val error = assertFailsWith<IllegalStateException> {
+            service.postInvoice(PostInvoiceCommand(invoice(), journal("INVOICE", "inv-1"), mutation("INVOICE", "inv-1")))
+        }
+        assertEquals("Simulated storage failure at outbox", error.message)
+        assertEquals(listOf("begin", "invoice", "lines", "journal", "outbox", "rollback"), db.events)
     }
 
 }

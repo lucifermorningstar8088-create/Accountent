@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-09
 
-## Overall completion estimate: 39%
+## Overall completion estimate: 41%
 
 Milestone-based estimate of the complete usable product. The increase reflects accounting schema, models, validation and atomic posting contracts/use cases; it does not imply a complete billing app or live cloud sync.
 
@@ -13,11 +13,18 @@ Milestone-based estimate of the complete usable product. The increase reflects a
 - Existing CI run #73 passed Kotlin desktop tests, Android domain compilation and Supabase DB tests.
 - Local-first outbox/sync contracts and validation tests added on feature branch.
 - SQLDelight plugin/runtime configured; Android and JVM SQLite drivers added.
-- Android private-app database driver factory and desktop file-backed SQLite driver factory added.\n- Expanded local accounting schema for documents, payments, expenses, journals and stock movements.\n- Added accounting journal/allocation validation.\n- Added atomic invoice/payment posting use cases that persist record + ledger + outbox within one transaction contract.\n- Added unit tests for balanced journals and invoice posting order.
+- Android private-app database driver factory and desktop file-backed SQLite driver factory added.
+- Expanded local accounting schema for documents, payments, expenses, journals and stock movements.
+- Added accounting journal/allocation validation.
+- Added atomic invoice/payment posting use cases that persist record + ledger + outbox within one transaction contract.
+- Added unit tests for balanced journals, invoice/payment posting order, and rollback on storage failure.
+- Added SQLDelight outbox insert, pending selection, acknowledgement, retry and conflict persistence queries.
+- Added `SqlDelightLocalFirstStore` and in-memory SQLite tests for durable outbox state.
+- Fixed missing coroutine test dependency after CI exposed unresolved `runTest`; rerun on the latest PR head is pending.
 
 ## In progress
 - Generate SQLDelight database and verify Gradle build.
-- Implement database repositories and atomic transaction + outbox persistence.
+- Implement SQLDelight accounting transaction adapter for invoices, payments, journals and atomic outbox writes.
 - Supabase Auth/client integration, server-side mutation endpoint and sync.
 - User-facing Android and Windows screens.
 
