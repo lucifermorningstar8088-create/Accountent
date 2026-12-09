@@ -2,44 +2,37 @@
 
 Last updated: 2026-12-09
 
-## Overall completion estimate: 51%
+## Overall completion estimate: 52%
 
-Milestone-based estimate of the complete usable product. The estimate includes party-ledger rules, tenant-scoped statement contract, SQL ledger queries and atomic stock movement/outbox persistence. It does not imply a complete billing app or live cloud sync.
+Milestone-based estimate of the complete usable product. This is an engineering estimate, not a release-readiness score. The Python backend is currently a health-check scaffold only; live Supabase integration, accounting endpoints, client UI and synchronization remain unfinished.
 
-## Completed
-- Bulk 3 in progress on `feature/party-ledger-stock-movement-bulk-3`: added debit/credit party ledger calculation with overflow checks, tenant-scoped statement service contract, SQL statement rows for posted documents and payments, stock movement insert/value queries, stock movement validation and atomic stock movement + outbox write path. Added domain tests for ledger balances, tenant scoping contract, validation and transaction ordering. CI not yet verified.
-- Accounting persistence bulk 2: added explicit business/document/payment metadata, SQLDelight payment/allocation insert queries, and a concrete transaction adapter that writes invoice header/lines, payment/allocation, journal and outbox inside SQLDelight transactions. Added in-memory SQLite commit/rollback integration tests. PR #12 CI pending.
-- Accounting engine bulk 1: hardened GST arithmetic with rate bounds and overflow checks; added multi-line invoice calculation using milli-unit quantities and paise rounding; hardened payment allocations against overflow and cumulative over-allocation; added boundary tests. PR #11 merged after CI; its GST/invoice/payment validation changes are now in main.
+## Completed milestones
+
+- Bulk 3 (PR #14): party ledger calculation and statement contract, SQL statement queries, stock movement persistence and outbox atomicity were merged. Database tests passed, but domain desktop tests failed with a Kotlin redeclaration error for `LedgerSide`. Treat the bulk as merged but not fully verified; the failure must be corrected and CI rerun.
+- Accounting engine bulk 1 (PR #11): GST/invoice/payment calculation hardening and boundary tests merged after CI.
+- Accounting persistence bulk 2 (PR #12): SQLDelight transaction adapter for invoice/payment/journal/outbox persistence and SQLite transaction tests merged.
 - Product requirements, accounting invariants and privacy architecture.
-- Kotlin Multiplatform domain foundation and tests.
+- Kotlin Multiplatform domain foundation and SQLDelight local-first persistence/outbox contracts.
 - Initial Supabase schema, tenant RLS and posting guards.
-- Existing CI run #73 passed Kotlin desktop tests, Android domain compilation and Supabase DB tests.
-- Local-first outbox/sync contracts and validation tests added on feature branch.
-- SQLDelight plugin/runtime configured; Android and JVM SQLite drivers added.
-- Android private-app database driver factory and desktop file-backed SQLite driver factory added.
-- Expanded local accounting schema for documents, payments, expenses, journals and stock movements.
-- Added accounting journal/allocation validation.
-- Added atomic invoice/payment posting use cases that persist record + ledger + outbox within one transaction contract.
-- Added unit tests for balanced journals, invoice/payment posting order, and rollback on storage failure.
-- Added SQLDelight outbox insert, pending selection, acknowledgement, retry and conflict persistence queries.
-- Added `SqlDelightLocalFirstStore` and in-memory SQLite tests for durable outbox state.
-- Fixed missing coroutine test dependency after CI exposed unresolved `runTest`; rerun on the latest PR head is pending.
+- Python FastAPI API scaffold: versioned and unversioned health endpoints, API package/test structure.
+- Docker backend scaffold: non-root image, Compose service, health check and Python CI workflow.
 
 ## In progress
-- Verify bulk 3 SQLDelight generation and Kotlin tests; correct any compile/test failures before merge.
-- Implement/verify concrete SQLDelight party-ledger data-source mapping and end-to-end statement tests against SQLite.
-- Generate SQLDelight database and verify Gradle build.
-- Review and merge accounting engine bulk 1 only after CI passes.
-- Complete verification of the SQLDelight accounting transaction adapter for invoices, payments, journals and atomic outbox writes.
-- Supabase Auth/client integration, server-side mutation endpoint and sync.
+
+- Bulk 4 (draft PR): establish the Python + Docker backend foundation while preserving Kotlin Android/Windows client and local-first database.
+- Fix and rerun Kotlin domain CI after the merged Bulk 3 redeclaration failure.
+- Implement authenticated Supabase access, tenant-aware accounting APIs and sync contracts.
 - User-facing Android and Windows screens.
 
 ## Remaining major milestones
-1. Complete accounting write/read repositories, including SQLDelight-backed party statements and stock valuation checks.
-2. Android + Windows UI for core billing workflows.
-3. Supabase Auth, RLS-aware sync, conflict detection and multi-device tests.
-4. Reports, backup/restore, exports, invoice PDF/printing.
-5. Full regression, APK/Windows installer and release hardening.
+
+1. Correct and verify accounting domain and SQLDelight persistence, including ledger/stock integration.
+2. Implement Python API authentication, authorization, migrations and Supabase PostgreSQL access.
+3. Connect Kotlin clients to the API while retaining offline/local data and safe sync.
+4. Android + Windows UI for core billing workflows.
+5. Reports, backup/restore, exports, invoice PDF/printing.
+6. Full regression, APK/Windows installer and release hardening.
 
 ## Release status
-Not production-ready. No live Supabase project is connected; no complete UI or installable release exists. CI passing only validates the current code checked by that run.
+
+Not production-ready. No live Supabase project is connected to the Python API; no complete UI or installable release exists. CI passing validates only the code and jobs included in that run.
