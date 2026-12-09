@@ -1,0 +1,62 @@
+CREATE TABLE local_business_profile (
+    id TEXT NOT NULL PRIMARY KEY,
+    legal_name TEXT NOT NULL,
+    gstin TEXT,
+    state_code TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE local_parties (
+    id TEXT NOT NULL PRIMARY KEY,
+    business_id TEXT NOT NULL REFERENCES local_business_profile(id),
+    party_type TEXT NOT NULL CHECK (party_type IN ('CUSTOMER','SUPPLIER','BOTH')),
+    name TEXT NOT NULL,
+    phone TEXT,
+    opening_balance_paise INTEGER NOT NULL DEFAULT 0,
+    opening_balance_side TEXT NOT NULL CHECK (opening_balance_side IN ('DEBIT','CREDIT')),
+    is_active INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE local_items (
+    id TEXT NOT NULL PRIMARY KEY,
+    business_id TEXT NOT NULL REFERENCES local_business_profile(id),
+    name TEXT NOT NULL,
+    item_type TEXT NOT NULL CHECK (item_type IN ('GOODS','SERVICE')),
+    unit_code TEXT NOT NULL DEFAULT 'PCS',
+    sale_price_paise INTEGER NOT NULL DEFAULT 0,
+    purchase_price_paise INTEGER NOT NULL DEFAULT 0,
+    gst_rate_bps INTEGER NOT NULL DEFAULT 0,
+    track_stock INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE local_sync_outbox (
+    mutation_id TEXT NOT NULL PRIMARY KEY,
+    business_id TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    operation TEXT NOT NULL CHECK (operation IN ('UPSERT','TOMBSTONE')),
+    payload_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    server_revision INTEGER,
+    UNIQUE(entity_type, entity_id, operation)
+);
+
+CREATE INDEX local_outbox_pending_idx ON local_sync_outbox(attempt_count, created_at);
+CREATE INDEX local_parties_business_idx ON local_parties(business_id, name);
+CREATE INDEX local_items_business_idx ON local_items(business_id, name);
+
+selectPendingOutbox:
+SELECT * FROM local_sync_outbox WHERE server_revision IS NULL
+ORDER BY created_at LIMIT ?;
+
+markOutboxSynced:
+UPDATE local_sync_outbox SET server_revision = ?, last_error = NULL
+WHERE mutation_id = ?;
+
+recordOutboxFailure:
+UPDATE local_sync_outbox SET attempt_count = attempt_count + 1, last_error = ?
+WHERE mutation_id = ?;
