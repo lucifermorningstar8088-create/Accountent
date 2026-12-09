@@ -2,34 +2,32 @@
 
 Last updated: 2026-12-09
 
-## Overall completion estimate: 30%
+## Overall completion estimate: 34%
 
-This is a milestone-based estimate of the complete usable product, not a line-of-code estimate. It is intentionally conservative because there is currently no user-facing app screen, offline SQLite repository, sync worker, or installable release.
+Milestone-based estimate of the complete usable product. The increase reflects SQLDelight configuration and platform SQLite driver factories; it does not imply a complete billing app or live cloud sync.
 
 ## Completed
-- Product requirements and domain accounting rules documented.
-- Kotlin multiplatform domain foundation and tests added.
-- Initial Supabase schema and tenant RLS policies added.
-- Invoice posting creates tax calculations, journal entries and stock movements transactionally.
-- Payment posting creates balanced journals, allocations and customer/supplier advances.
-- Payment-number retry safety added.
-- CI database suite passed: 5 files, 21 tests.
-- Kotlin desktop domain tests and Android domain compilation passed.
-- Return/credit-note settlement design written; implementation is not yet done.
-- Added a fail-closed database guard: unsupported sale/purchase returns cannot post until source-document linkage and correct credit/refund settlement exist. Added two regression tests.
-- Fixed a posted-invoice line loophole: after the posting journal exists, extra invoice lines are rejected. Added a regression test; original line edits/deletes were already blocked.
-- Added a database policy hardening migration: authenticated clients can create/update invoices and invoice lines only while draft; payments, allocations, stock movements and journal records are writable only through trusted posting functions. Added direct-write rejection tests; CI verification is pending.
+- Product requirements, accounting invariants and privacy architecture.
+- Kotlin Multiplatform domain foundation and tests.
+- Initial Supabase schema, tenant RLS and posting guards.
+- Existing CI run #73 passed Kotlin desktop tests, Android domain compilation and Supabase DB tests.
+- Local-first outbox/sync contracts and validation tests added on feature branch.
+- SQLDelight plugin/runtime configured; Android and JVM SQLite drivers added.
+- Android private-app database driver factory and desktop file-backed SQLite driver factory added.
 
 ## In progress
-- CI output hardening: local Supabase startup logs can contain development credentials. The workflow now suppresses successful startup logs and avoids printing credential-bearing logs on failure. New CI run must verify this change.
+- Generate SQLDelight database and verify Gradle build.
+- Implement database repositories and atomic transaction + outbox persistence.
+- Supabase Auth/client integration, server-side mutation endpoint and sync.
+- User-facing Android and Windows screens.
 
 ## Remaining major milestones
-1. Return and credit-note settlement, original invoice/line linkage, historical cost and refund flows.
-2. Local SQLite repositories and durable outbox for offline-first operation.
-3. Android and Windows desktop UI with working sales, purchase, party, payment, inventory and ledger workflows.
-4. Supabase authenticated client integration, sync worker, conflict detection and retry.
-5. Reports, backup/restore, exports and operational settings.
-6. Full regression tests, Android APK and Windows package, release checks.
+1. Complete schema for invoices, invoice lines, payments, allocations, journal and stock movements.
+2. Repository layer with atomic posting and durable outbox.
+3. Android + Windows UI for core billing workflows.
+4. Supabase Auth, RLS-aware sync, conflict detection and multi-device tests.
+5. Reports, backup/restore, exports, invoice PDF/printing.
+6. Full regression, APK/Windows installer and release hardening.
 
 ## Release status
-Not production-ready. No live Supabase project is connected; no APK/EXE or complete UI exists. CI passing validates the current foundation only, not the entire product.
+Not production-ready. No live Supabase project is connected; no complete UI or installable release exists. CI passing only validates the current code checked by that run.
