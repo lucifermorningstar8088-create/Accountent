@@ -19,9 +19,11 @@ Accountent has schema/RLS migrations, atomic invoice/payment posting RPCs, and i
 - `202612090003_validate_item_tax_rate.sql`: rejects invoice line GST rates that differ from the catalog item's rate and blocks inactive catalog items on new invoice lines.
 - `202612090004_balanced_journal_guard.sql`: deferrable transaction-end validation requiring posted journal entries to have at least two lines and equal debit/credit totals; client-side journal mutations are revoked.
 - `202612090005_invoice_journal_stock.sql`: extends invoice posting to create balanced journal lines and aggregated stock movements in the same transaction; stores per-line cost snapshots.
+- `202612090005_invoice_journal_stock.sql`: extends invoice posting to create balanced journal lines and aggregated stock movements in the same transaction; stores per-line cost snapshots.
 - `tests/database/tenant_rls.test.sql`: basic tenant isolation and read-only role tests.
 - `tests/database/item_tax_validation.test.sql`: validates server-side catalog GST enforcement.
 - `tests/database/journal_balance.test.sql`: tests rejection of unbalanced and empty journal entries.
+- `tests/database/invoice_journal_stock.test.sql`: checks a posted sale's journal totals, negative stock movement, and saved cost.
 - `tests/database/invoice_journal_stock.test.sql`: checks a posted sale's journal totals, negative stock movement, and saved cost.
 
 ## Important limitations
