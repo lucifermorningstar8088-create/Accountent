@@ -46,6 +46,7 @@ object PartyLedgerCalculator {
             balance = checkedAdd(balance, entry.debit.paise)
             balance = checkedAdd(balance, -entry.credit.paise)
         }
+        require(balance != Long.MIN_VALUE) { "Ledger balance magnitude overflow" }
         return if (balance >= 0) {
             PartyLedgerBalance(Money(balance), LedgerSide.DEBIT)
         } else {
