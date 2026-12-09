@@ -2,11 +2,12 @@
 
 Last updated: 2026-12-09
 
-## Overall completion estimate: 41%
+## Overall completion estimate: 44%
 
 Milestone-based estimate of the complete usable product. The increase reflects accounting schema, models, validation and atomic posting contracts/use cases; it does not imply a complete billing app or live cloud sync.
 
 ## Completed
+- Accounting engine bulk 1: hardened GST arithmetic with rate bounds and overflow checks; added multi-line invoice calculation using milli-unit quantities and paise rounding; hardened payment allocations against overflow and cumulative over-allocation; added boundary tests. PR #11 is open as draft and CI is running.
 - Product requirements, accounting invariants and privacy architecture.
 - Kotlin Multiplatform domain foundation and tests.
 - Initial Supabase schema, tenant RLS and posting guards.
@@ -24,6 +25,7 @@ Milestone-based estimate of the complete usable product. The increase reflects a
 
 ## In progress
 - Generate SQLDelight database and verify Gradle build.
+- Review and merge accounting engine bulk 1 only after CI passes.
 - Implement SQLDelight accounting transaction adapter for invoices, payments, journals and atomic outbox writes.
 - Supabase Auth/client integration, server-side mutation endpoint and sync.
 - User-facing Android and Windows screens.
