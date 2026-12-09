@@ -408,9 +408,10 @@ begin
   if parent_status is distinct from 'DRAFT' then
     raise exception 'Invoice lines can only be changed while invoice is a draft';
   end if;
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
 end;
-$$;
+$;
 
 create trigger invoice_lines_guard_parent
 before insert or update or delete on public.invoice_lines
@@ -440,3 +441,17 @@ $$;
 
 create trigger payments_guard_posted before update on public.payments
 for each row execute function public.guard_posted_payment();
+
+create or replace function public.guard_business_owner()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if new.owner_user_id is distinct from old.owner_user_id then
+    raise exception 'Business owner transfer must use a dedicated verified workflow';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger businesses_guard_owner before update on public.businesses
+for each row execute function public.guard_business_owner();
