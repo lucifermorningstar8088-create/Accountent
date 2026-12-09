@@ -8,8 +8,8 @@ class InvoiceCalculatorTest {
     @Test fun calculatesMultiLineIntraStateInvoice() {
         val result = InvoiceCalculator.calculate(
             listOf(
-                InvoiceLine(null, "Product A", 1, Money(10_000), 1_800, TaxMode.EXCLUSIVE),
-                InvoiceLine(null, "Product B", 1, Money(5_000), 500, TaxMode.EXCLUSIVE)
+                InvoiceLine(null, "Product A", 1_000, Money(10_000), 1_800, TaxMode.EXCLUSIVE),
+                InvoiceLine(null, "Product B", 1_000, Money(5_000), 500, TaxMode.EXCLUSIVE)
             ),
             SupplyType.INTRA_STATE
         )
@@ -31,6 +31,14 @@ class InvoiceCalculatorTest {
                 SupplyType.INTER_STATE
             )
         }
+    }
+
+    @Test fun milliUnitQuantityRoundsExtendedPriceToPaisa() {
+        val result = InvoiceCalculator.calculate(
+            listOf(InvoiceLine(null, "Fractional", 1_500, Money(101), 0, TaxMode.EXCLUSIVE)),
+            SupplyType.INTER_STATE
+        )
+        assertEquals(152, result.grandTotal.paise)
     }
 
     @Test fun rejectsNegativePriceAndRateAboveHundredPercent() {
