@@ -13,11 +13,19 @@ class SqlDelightAccountingDatabase(
     private val database: AccountentDatabase
 ) : LocalAccountingDatabase {
 
-    override fun <T> transaction(block: (AccountingTransaction) -> T): T =
+    override fun <T> transaction(block: (AccountingTransaction) -> T): T {
+        // SQLDelight's generated transaction API returns Unit, so capture the
+        // callback result while letting exceptions escape and trigger rollback.
+        val unset = Any()
+        var result: Any? = unset
         database.transaction {
             val tx = SqlAccountingTransaction(database)
-            block(tx)
+            result = block(tx)
         }
+        check(result !== unset) { "SQLDelight transaction callback did not execute" }
+        @Suppress("UNCHECKED_CAST")
+        return result as T
+    }
 
     private class SqlAccountingTransaction(
         private val database: AccountentDatabase
