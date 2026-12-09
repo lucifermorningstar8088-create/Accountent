@@ -3,6 +3,7 @@ package com.accountent.core
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlinx.coroutines.test.runTest
 
 class PartyLedgerTest {
     @Test fun openingDebitAndPaymentsReduceReceivable() {
@@ -47,7 +48,7 @@ class PartyLedgerTest {
             )
         }
     }
-    @Test fun partyLedgerServiceScopesRequestsAndReturnsStatement() {
+    @Test fun partyLedgerServiceScopesRequestsAndReturnsStatement() = runTest {
         var requestedParty: PartyId? = null
         var requestedBusiness: RecordId? = null
         val source = object : PartyLedgerDataSource {
