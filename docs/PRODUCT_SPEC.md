@@ -1,7 +1,7 @@
 # Accountent — Product Specification
 
 ## Product goal
-Build an original, privacy-first billing, accounting, and inventory application for Indian small businesses. It should run on Android and Windows, work offline, and synchronize only with infrastructure controlled by the business owner.
+Build an original, privacy-first billing, accounting, and inventory application for Indian small businesses. It should run on Android and Windows, work offline, and synchronize through the owner's Supabase project, with the owner controlling the project/account and access.
 
 This project uses common business requirements as product inspiration. It must **not copy** EasyBill / Modern Kallaa Petti source code, assets, branding, exact screen layouts, distinctive wording, or implementation. Accountent must have its own code, UI system, product identity, and workflows.
 
@@ -31,7 +31,7 @@ This project uses common business requirements as product inspiration. It must *
 9. Invoice PDF, print/share, configurable invoice numbering, business logo and signature.
 10. Backup/restore, audit log, app lock and data export.
 
-## Sync behavior
+## Sync behavior\n- Android and Windows authenticate to the same business workspace in the owner's Supabase project.
 - Local database is the immediate source for the device UI; no blank/zero flash during refresh.
 - Changes are queued in a durable outbox and synchronized in the background when connected.
 - Every mutation has a stable UUID and idempotency key to prevent duplicate invoices/payments.
