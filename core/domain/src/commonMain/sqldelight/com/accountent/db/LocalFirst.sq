@@ -210,3 +210,40 @@ SELECT COALESCE(SUM(quantity_milli), 0) FROM local_stock_movements WHERE item_id
 
 getJournalLines:
 SELECT * FROM local_journal_lines WHERE journal_entry_id = ?;
+
+
+insertLocalDocument:
+INSERT INTO local_documents(
+    id, business_id, party_id, document_type, document_number, status,
+    document_date, subtotal_paise, discount_paise, tax_paise, total_paise,
+    paid_paise, revision, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteLocalDocumentLines:
+DELETE FROM local_document_lines WHERE document_id = ?;
+
+insertLocalDocumentLine:
+INSERT INTO local_document_lines(
+    id, document_id, item_id, description, quantity_milli, unit_code,
+    unit_price_paise, discount_paise, gst_rate_bps, taxable_paise,
+    cgst_paise, sgst_paise, igst_paise, line_total_paise
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+insertLocalJournalEntry:
+INSERT INTO local_journal_entries(
+    id, business_id, source_type, source_id, entry_date, memo, status, created_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteLocalJournalLines:
+DELETE FROM local_journal_lines WHERE journal_entry_id = ?;
+
+insertLocalJournalLine:
+INSERT INTO local_journal_lines(
+    id, journal_entry_id, account_code, debit_paise, credit_paise
+) VALUES (?, ?, ?, ?, ?);
+
+selectOutboxByMutationId:
+SELECT mutation_id AS mutationId, business_id AS businessId, entity_type AS entityType,
+       entity_id AS entityId, operation, payload_json AS payloadJson,
+       created_at AS createdAt, attempt_count AS attemptCount
+FROM local_sync_outbox WHERE mutation_id = ?;

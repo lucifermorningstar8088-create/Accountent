@@ -14,7 +14,21 @@ class SqlDelightLocalFirstStore(
 ) : LocalFirstStore {
 
     override suspend fun enqueue(mutation: OutboxMutation) {
-        database.localSyncOutboxQueries.insertOutbox(
+        val queries = database.localFirstQueries
+        val existing = queries.selectOutboxByMutationId(mutation.mutationId.value)
+            .executeAsOneOrNull()
+        if (existing != null) {
+            require(
+                existing.businessId == mutation.businessId.value &&
+                    existing.entityType == mutation.entityType &&
+                    existing.entityId == mutation.entityId.value &&
+                    existing.operation == mutation.operation &&
+                    existing.payloadJson == mutation.payloadJson &&
+                    existing.createdAt == mutation.createdAt
+            ) { "Mutation ID already exists with different content" }
+            return // idempotent retry: do not reset retry/conflict/sync state
+        }
+        queries.insertOutbox(
             mutation.mutationId.value,
             mutation.businessId.value,
             mutation.entityType,
@@ -28,7 +42,7 @@ class SqlDelightLocalFirstStore(
 
     override suspend fun pending(limit: Int): List<OutboxMutation> {
         require(limit in 1..500) { "Outbox limit must be between 1 and 500" }
-        return database.localSyncOutboxQueries.selectPendingOutbox(limit.toLong())
+        return database.localFirstQueries.selectPendingOutbox(limit.toLong())
             .executeAsList()
             .map { row ->
                 OutboxMutation(
@@ -46,7 +60,7 @@ class SqlDelightLocalFirstStore(
 
     override suspend fun markSynced(mutationId: RecordId, serverRevision: Long) {
         require(serverRevision > 0) { "Server revision must be positive" }
-        database.localSyncOutboxQueries.markOutboxSynced(
+        database.localFirstQueries.markOutboxSynced(
             serverRevision,
             mutationId.value
         )
@@ -54,7 +68,7 @@ class SqlDelightLocalFirstStore(
 
     override suspend fun markFailed(mutationId: RecordId, message: String) {
         require(message.isNotBlank()) { "Failure message is required" }
-        database.localSyncOutboxQueries.recordOutboxFailure(
+        database.localFirstQueries.recordOutboxFailure(
             message.take(MAX_ERROR_LENGTH),
             mutationId.value
         )
@@ -62,7 +76,7 @@ class SqlDelightLocalFirstStore(
 
     override suspend fun markConflict(mutationId: RecordId, message: String) {
         require(message.isNotBlank()) { "Conflict message is required" }
-        database.localSyncOutboxQueries.markOutboxConflict(
+        database.localFirstQueries.markOutboxConflict(
             message.take(MAX_ERROR_LENGTH),
             mutationId.value
         )

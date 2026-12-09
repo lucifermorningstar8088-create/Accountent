@@ -5,6 +5,7 @@ import com.accountent.db.AccountentDatabase
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class SqlDelightLocalFirstStoreTest {
@@ -50,4 +51,24 @@ class SqlDelightLocalFirstStoreTest {
             driver.close()
         }
     }
+    @Test fun duplicateMutationIdIsIdempotentButDifferentPayloadIsRejected() = runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        try {
+            AccountentDatabase.Schema.create(driver)
+            val store = SqlDelightLocalFirstStore(AccountentDatabase(driver))
+            val original = mutation()
+            store.enqueue(original)
+            store.markFailed(original.mutationId, "temporary failure")
+
+            store.enqueue(original)
+            assertEquals(1, store.pending().single().attemptCount)
+
+            assertFailsWith<IllegalArgumentException> {
+                store.enqueue(original.copy(payloadJson = """{"invoiceId":"other"}"""))
+            }
+        } finally {
+            driver.close()
+        }
+    }
+
 }
