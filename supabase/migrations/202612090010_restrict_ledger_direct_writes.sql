@@ -26,7 +26,7 @@ with check (
   public.has_business_role(business_id, array['OWNER','ADMIN','STAFF']::public.business_role[])
   and exists (
     select 1 from public.invoices i
-    where i.id = invoice_id and i.business_id = business_id and i.status = 'DRAFT'
+    where i.id = invoice_id and i.business_id = invoice_lines.business_id and i.status = 'DRAFT'
   )
 );
 
