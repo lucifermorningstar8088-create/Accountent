@@ -4,11 +4,12 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(8);
 
--- Seed two independent users and businesses as the migration/test owner.
+-- Seed isolated test identities and tenant data.
 insert into auth.users (id, aud, role, email, created_at, updated_at)
 values
   ('10000000-0000-4000-8000-000000000001','authenticated','authenticated','rls-a@example.test',now(),now()),
-  ('10000000-0000-4000-8000-000000000002','authenticated','authenticated','rls-b@example.test',now(),now())
+  ('10000000-0000-4000-8000-000000000002','authenticated','authenticated','rls-b@example.test',now(),now()),
+  ('10000000-0000-4000-8000-000000000003','authenticated','authenticated','rls-c@example.test',now(),now())
 on conflict (id) do nothing;
 
 insert into public.businesses (id, owner_user_id, legal_name, state_code)
@@ -26,23 +27,15 @@ on conflict (id) do nothing;
 -- User A must see only their own tenant.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-select is(
-  (select count(*)::integer from public.businesses),
-  1,
-  'User A sees only their own business'
-);
-select is(
-  (select count(*)::integer from public.parties),
-  1,
-  'User A sees only their own parties'
-);
+select is((select count(*)::integer from public.businesses),1,'User A sees only their own business');
+select is((select count(*)::integer from public.parties),1,'User A sees only their own parties');
 select is(
   (select count(*)::integer from public.parties where id='30000000-0000-4000-8000-000000000002'),
   0,
   'User A cannot read User B party'
 );
 
--- A read-only member can read tenant data but cannot create financial/master data.
+-- A read-only member can read Tenant A but cannot write.
 reset role;
 insert into public.business_members (business_id,user_id,role,active)
 values ('20000000-0000-4000-8000-000000000001',
@@ -59,18 +52,15 @@ select is(
 select throws_ok(
   $$insert into public.parties (business_id,kind,name)
     values ('20000000-0000-4000-8000-000000000001','CUSTOMER','Unauthorized party')$$,
-  '42501',
-  null,
-  'Read-only member cannot insert a party'
+  '42501',null,'Read-only member cannot insert a party'
 );
 
--- Tenant B cannot write into Tenant A even if it supplies A's business UUID.
+-- A third, unrelated identity cannot write to either tenant.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 select throws_ok(
   $$insert into public.parties (business_id,kind,name)
     values ('20000000-0000-4000-8000-000000000001','CUSTOMER','Cross-tenant party')$$,
-  '42501',
-  null,
-  'Non-member cannot write into another tenant'
+  '42501',null,'Non-member cannot write into another tenant'
 );
 select is(
   (select count(*)::integer from public.parties where business_id='20000000-0000-4000-8000-000000000001'),
@@ -79,10 +69,7 @@ select is(
 );
 
 reset role;
-select ok(
-  (select relrowsecurity from pg_class where oid='public.parties'::regclass),
-  'RLS is enabled on parties'
-);
+select ok((select relrowsecurity from pg_class where oid='public.parties'::regclass),'RLS is enabled on parties');
 
 select * from finish();
 rollback;
