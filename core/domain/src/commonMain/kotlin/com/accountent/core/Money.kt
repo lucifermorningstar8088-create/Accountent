@@ -6,9 +6,9 @@ package com.accountent.core
  */
 @JvmInline
 value class Money(val paise: Long) {
-    operator fun plus(other: Money) = Money(Math.addExact(paise, other.paise))
-    operator fun minus(other: Money) = Money(Math.subtractExact(paise, other.paise))
-    fun multiply(quantity: Long) = Money(Math.multiplyExact(paise, quantity))
+    operator fun plus(other: Money) = Money(paise + other.paise)
+    operator fun minus(other: Money) = Money(paise - other.paise)
+    fun multiply(quantity: Long) = Money(paise * quantity)
     fun isNegative() = paise < 0
     companion object { val ZERO = Money(0) }
 }
