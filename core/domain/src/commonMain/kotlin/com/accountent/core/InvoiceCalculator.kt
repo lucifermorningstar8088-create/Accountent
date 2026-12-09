@@ -16,8 +16,8 @@ data class InvoiceTotals(
 )
 
 /**
- * Deterministic invoice arithmetic. Values are rounded at each line to paise,
- * then line totals are summed. This keeps printed lines and invoice total aligned.
+ * Quantity is stored in milli-units (1000 = one unit). Each extended line
+ * amount is rounded half-up to the nearest paise before GST and invoice totals.
  */
 object InvoiceCalculator {
     private fun add(total: Long, amount: Long): Long {
@@ -25,17 +25,34 @@ object InvoiceCalculator {
         return total + amount
     }
 
+    private fun multiplyMilli(unitPrice: Money, quantityMilli: Long): Money {
+        require(unitPrice.paise >= 0) { "Unit price cannot be negative" }
+        require(quantityMilli > 0) { "Invoice quantity must be positive" }
+        val price = unitPrice.paise
+        val whole = price / 1_000L
+        val remainder = price % 1_000L
+        require(whole == 0L || quantityMilli <= Long.MAX_VALUE / whole) {
+            "Invoice line amount overflow"
+        }
+        val wholeAmount = whole * quantityMilli
+        val fractionalWhole = (remainder * (quantityMilli / 1_000L))
+        val fractionalRemainder = remainder * (quantityMilli % 1_000L)
+        val fractionalRounded = (fractionalRemainder + 500L) / 1_000L
+        val fractional = add(fractionalWhole, fractionalRounded)
+        return Money(add(wholeAmount, fractional))
+    }
+
     fun calculate(lines: List<InvoiceLine>, supply: SupplyType): InvoiceTotals {
         require(lines.isNotEmpty()) { "Invoice must contain at least one line" }
         val calculated = lines.map { line ->
             require(line.description.isNotBlank()) { "Invoice line description is required" }
-            require(line.quantityMilliUnits > 0) { "Invoice quantity must be positive" }
             require(line.taxRateBasisPoints in 0..10_000) { "GST rate is out of range" }
+            val extendedPrice = multiplyMilli(line.unitPrice, line.quantityMilliUnits)
             CalculatedInvoiceLine(
                 line,
                 GstCalculator.calculate(
-                    line.unitPrice,
-                    line.quantityMilliUnits,
+                    extendedPrice,
+                    1L,
                     line.taxRateBasisPoints,
                     line.taxMode,
                     supply
