@@ -31,7 +31,10 @@ select public.post_payment(
   '21000000-0000-4000-8000-000000000031',
   '31000000-0000-4000-8000-000000000031',
   'PAY-REC-1','RECEIVED','UPI',5000,current_date,
-  '[{"invoice_id":"'||(select id::text from public.invoices where invoice_number='PAY-INV-1')||'","amount_paise":4000}]'::jsonb,
+  jsonb_build_array(jsonb_build_object(
+    'invoice_id',(select id::text from public.invoices where invoice_number='PAY-INV-1'),
+    'amount_paise',4000
+  )),
   'UPI ref','Partial receipt with advance'
 );
 
@@ -40,7 +43,10 @@ select is(
     '21000000-0000-4000-8000-000000000031',
     '31000000-0000-4000-8000-000000000031',
     'PAY-REC-1','RECEIVED','UPI',5000,current_date,
-    '[{"invoice_id":"'||(select id::text from public.invoices where invoice_number='PAY-INV-1')||'","amount_paise":4000}]'::jsonb,
+    jsonb_build_array(jsonb_build_object(
+      'invoice_id',(select id::text from public.invoices where invoice_number='PAY-INV-1'),
+      'amount_paise',4000
+    )),
     'UPI ref','Partial receipt with advance'
   ),
   (select id from public.payments where payment_number='PAY-REC-1'),
