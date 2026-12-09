@@ -1,8 +1,28 @@
 # Accountent
 
-**An original, privacy-first billing, accounting and inventory application for Android and Windows.**
+**An original, privacy-first billing, accounting and inventory system for Android and Windows.**
 
-Accountent is being designed for Indian small businesses that need GST/non-GST billing, party ledgers, payment tracking, inventory and reports. The owner will use their own Supabase project for cloud sync; business data is stored in that project's PostgreSQL database.
+Accountent is designed for Indian small businesses that need GST/non-GST billing, party ledgers, payment tracking, inventory and reports. The owner uses their own Supabase project for cloud sync; business data belongs to that project's PostgreSQL database.
+
+## Target architecture: Python + Docker
+
+- **Android client:** Python application (Flet UI), packaged as an Android APK.
+- **Windows client:** Python application (Flet UI), packaged as a Windows desktop executable/installer.
+- **Business logic:** Python domain layer with tested money, GST, invoice, payment, ledger and stock rules.
+- **API:** Python 3.12 + FastAPI for authenticated operations and device synchronization.
+- **Local storage:** SQLite on each device for offline-first work.
+- **Cloud database:** owner-controlled Supabase PostgreSQL, Supabase Auth and Row Level Security.
+- **Services:** Docker Compose for API and background sync/maintenance workers.
+
+Docker is for server/development services, not for running containers on Android phones. Android and Windows clients are Python-based packaged applications. Flet's platform packaging uses its platform runtime; it does not mean Docker runs on the mobile device.
+
+## Migration status
+
+The migration is in progress, not complete. The repository still contains Kotlin/SQLDelight domain and client code. The existing Python FastAPI + Docker service is only a health-check scaffold; it does not yet provide accounting APIs, Supabase authentication/database access or sync.
+
+The Kotlin implementation is a reference for existing behavior and data compatibility. It must be audited and ported with parity tests before any legacy module is removed. No silent data/schema reset is acceptable.
+
+See [docs/PYTHON_MIGRATION.md](docs/PYTHON_MIGRATION.md) for the phased migration and acceptance gates.
 
 ## Product principles
 
@@ -13,15 +33,6 @@ Accountent is being designed for Indian small businesses that need GST/non-GST b
 - Private backups, data export and restore.
 - No advertising or hidden analytics.
 - Accounting correctness and traceable financial records.
-
-## Architecture
-
-- **Android + Windows clients:** Kotlin Multiplatform, local SQLite, offline-first workflow.
-- **Backend API:** Python 3.12 + FastAPI, intended for authenticated accounting operations and sync.
-- **Container:** Docker / Docker Compose for repeatable local development and deployment.
-- **Database:** owner-controlled Supabase PostgreSQL, with Auth and Row Level Security.
-
-The Python API is currently only a scaffold with health endpoints. Supabase authentication, database access, accounting endpoints and sync are not implemented yet. The Kotlin/SQLDelight local data layer remains in place while the backend is built; it is not being silently replaced by Python.
 
 ## Original implementation
 
@@ -46,14 +57,13 @@ Each device keeps a local SQLite database. Changes will be queued and synced to 
 ## Development status
 
 - [x] Product requirements and privacy-first architecture
-- [x] Kotlin Multiplatform domain module scaffold (Android + JVM/Windows target)
-- [x] Core money, GST calculation, party/invoice/payment/stock models
 - [x] Initial Python FastAPI + Docker backend scaffold
-- [ ] Verify all Kotlin domain tests and Android compilation
+- [ ] Audit existing Kotlin/domain/schema and document compatibility mapping
+- [ ] Port accounting domain to Python with parity tests
 - [ ] Supabase API authentication and database access
-- [ ] Local database, migrations and encrypted backup
-- [ ] Android and Windows UI
-- [ ] Authenticated sync worker and conflict handling
+- [ ] Python/Flet Android and Windows clients
+- [ ] Local SQLite, migrations and encrypted backup
+- [ ] Authenticated sync worker, idempotency and conflict handling
 - [ ] End-to-end accounting, sync and restore tests
 - [ ] APK and Windows installer release validation
 
