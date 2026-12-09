@@ -114,7 +114,7 @@ begin
     id,business_id,party_id,payment_number,direction,method,amount_paise,
     payment_date,reference,notes,status,created_by
   ) values (
-    v_id,p_business_id,p_party_id,p_payment_number,p_direction,p_method,
+    v_id,p_business_id,p_party_id,trim(p_payment_number),p_direction,p_method,
     p_amount_paise,p_payment_date,p_reference,p_notes,'POSTED',(select auth.uid())
   );
 
