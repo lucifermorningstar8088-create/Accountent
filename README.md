@@ -2,7 +2,7 @@
 
 **An original, privacy-first billing, accounting and inventory application for Android and Windows.**
 
-Accountent is being designed for Indian small businesses that need GST/non-GST billing, party ledgers, payment tracking, inventory and reports without handing business data to a third-party cloud provider.
+Accountent is being designed for Indian small businesses that need GST/non-GST billing, party ledgers, payment tracking, inventory and reports. The owner will use their own Supabase project for cloud sync; business data is stored in that project's PostgreSQL database.
 
 ## Product principles
 
@@ -32,7 +32,7 @@ Accountent is an independent project. It may take inspiration from common small-
 
 ## Privacy and sync
 
-Each device keeps a local database. Changes are queued and synced to an endpoint controlled by the owner over an authenticated encrypted connection. Financial changes use unique IDs and idempotent processing to prevent duplicate payments or invoices. If the server is unavailable, local work continues and sync resumes later.
+Each device keeps a local SQLite database. Changes are queued and synced to the owner's Supabase project over authenticated TLS, with Auth and Row Level Security (RLS). Supabase Realtime may notify devices of changes, while the sync worker fetches and reconciles canonical rows. Financial changes use stable IDs and idempotent processing to prevent duplicate payments or invoices. If the internet or Supabase is unavailable, local work continues and sync resumes later. Never place a service-role key in client apps or the repository.
 
 ## Development status
 
@@ -43,7 +43,7 @@ Each device keeps a local database. Changes are queued and synced to an endpoint
 - [ ] Run Gradle build and tests in CI
 - [ ] Local database, migrations and encrypted backup
 - [ ] Android and Windows UI
-- [ ] Owner-controlled sync service
+- [ ] Supabase schema, Auth and RLS policies\n- [ ] Local SQLite database, migrations and outbox\n- [ ] Authenticated Supabase sync worker and realtime invalidation
 - [ ] End-to-end sync, accounting and restore tests
 
 See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) for product requirements and [docs/DOMAIN_RULES.md](docs/DOMAIN_RULES.md) for accounting invariants.
