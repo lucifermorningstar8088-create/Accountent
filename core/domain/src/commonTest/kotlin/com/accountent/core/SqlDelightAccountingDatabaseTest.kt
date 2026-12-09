@@ -176,10 +176,12 @@ class SqlDelightAccountingDatabaseTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
             val db = database(driver)
+            println("stock-test: inserting item")
             db.localFirstQueries.insertLocalItem(
                 "item-1", "biz-1", "Stock item", "GOODS", "PCS",
                 2_000L, 1_250L, 0L, 1L, "2026-12-09T00:00:00Z"
             )
+            println("stock-test: constructing movement")
             val movement = StockMovementCommand(
                 RecordId("movement-1"), RecordId("biz-1"), ItemId("item-1"),
                 "PURCHASE", RecordId("purchase-1"), 2_000, Money(1_250),
@@ -189,9 +191,12 @@ class SqlDelightAccountingDatabaseTest {
                 RecordId("mut-stock-1"), RecordId("biz-1"), "STOCK_MOVEMENT",
                 movement.id, "UPSERT", "{}", "2026-12-09T00:00:00Z"
             )
+            println("stock-test: recording movement and outbox")
             AccountingWriteService(SqlDelightAccountingDatabase(db))
                 .recordStockMovement(RecordStockMovementCommand(movement, outbox))
+            println("stock-test: verifying stock quantity")
             assertEquals(2_000L, db.localFirstQueries.getItemStockMilli("item-1").executeAsOne())
+            println("stock-test: verifying stock valuation")
             assertEquals(2_500L, db.localFirstQueries.getItemStockValuePaise("item-1", "biz-1").executeAsOne())
             assertEquals(1L, db.localFirstQueries.countLocalOutbox().executeAsOne())
         } finally {
