@@ -137,4 +137,67 @@ class SqlDelightAccountingDatabaseTest {
         }
     }
 
+    @Test fun partyStatementReadsPostedInvoicesAndPaymentsFromSqlite() = runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        try {
+            val db = database(driver)
+            val writer = AccountingWriteService(SqlDelightAccountingDatabase(db))
+            writer.postInvoice(
+                PostInvoiceCommand(invoice("inv-ledger"), journal("journal-ledger", "inv-ledger"),
+                    mutation("mut-ledger", "inv-ledger"))
+            )
+            val payment = Payment(
+                PaymentId("pay-ledger"), PartyId("party-1"), Money(3_000),
+                Instant.parse("2026-12-09T00:00:00Z"), businessId = RecordId("biz-1"),
+                paymentNumber = "REC-LEDGER", direction = PaymentDirection.RECEIVED
+            )
+            val paymentJournal = JournalEntry(
+                RecordId("journal-pay-ledger"), "PAYMENT", RecordId("pay-ledger"),
+                payment.receivedAt,
+                listOf(JournalLine("CASH", debit = Money(3_000)), JournalLine("AR", credit = Money(3_000)))
+            )
+            writer.recordPayment(RecordPaymentCommand(
+                payment, listOf(PaymentAllocation(payment.id, InvoiceId("inv-ledger"), Money(3_000))),
+                paymentJournal,
+                OutboxMutation(RecordId("mut-pay-ledger"), RecordId("biz-1"), "PAYMENT",
+                    RecordId("pay-ledger"), "UPSERT", "{}", "2026-12-09T00:00:00Z")
+            ))
+            val statement = PartyLedgerService(SqlDelightPartyLedgerDataSource(db))
+                .statement(PartyId("party-1"), RecordId("biz-1"))
+            assertEquals(2, statement.entries.size)
+            assertEquals(Money(8_800), statement.closingBalance.amount)
+            assertEquals(LedgerSide.DEBIT, statement.closingBalance.side)
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test fun stockMovementAndOutboxArePersistedInSqlite() = runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        try {
+            val db = database(driver)
+            db.localFirstQueries.insertLocalItem(
+                "item-1", "biz-1", "Stock item", "GOODS", "PCS",
+                2_000L, 1_250L, 0L, 1L, "2026-12-09T00:00:00Z"
+            )
+            val movement = StockMovementCommand(
+                RecordId("movement-1"), RecordId("biz-1"), ItemId("item-1"),
+                "PURCHASE", RecordId("purchase-1"), 2_000, Money(1_250),
+                "2026-12-09T00:00:00Z"
+            )
+            val outbox = OutboxMutation(
+                RecordId("mut-stock-1"), RecordId("biz-1"), "STOCK_MOVEMENT",
+                movement.id, "UPSERT", "{}", "2026-12-09T00:00:00Z"
+            )
+            AccountingWriteService(SqlDelightAccountingDatabase(db))
+                .recordStockMovement(RecordStockMovementCommand(movement, outbox))
+            assertEquals(2_000L, db.localFirstQueries.getItemStockMilli("item-1").executeAsOne())
+            assertEquals(2_500L, db.localFirstQueries.getItemStockValuePaise("item-1", "biz-1").executeAsOne())
+            assertEquals(1L, db.localFirstQueries.countLocalOutbox().executeAsOne())
+        } finally {
+            driver.close()
+        }
+    }
+
+
 }

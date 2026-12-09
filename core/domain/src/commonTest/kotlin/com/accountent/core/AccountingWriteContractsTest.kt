@@ -21,6 +21,7 @@ class AccountingWriteContractsTest {
                     override fun saveInvoiceLines(invoiceId: InvoiceId, lines: List<InvoiceLine>) { record("lines") }
                     override fun savePayment(payment: Payment) { record("payment") }
                     override fun saveAllocations(paymentId: PaymentId, allocations: List<PaymentAllocation>) { record("allocations") }
+                    override fun saveStockMovement(movement: StockMovementCommand) { record("stock") }
                     override fun saveJournal(entry: JournalEntry) { record("journal") }
                     override fun enqueue(mutation: OutboxMutation) { record("outbox") }
                 })
@@ -104,5 +105,18 @@ class AccountingWriteContractsTest {
         assertEquals("Simulated storage failure at outbox", error.message)
         assertEquals(listOf("begin", "invoice", "lines", "journal", "outbox", "rollback"), db.events)
     }
+
+    @Test fun stockMovementAndOutboxCommitAtomically() = runTest {
+        val db = FakeDatabase()
+        val service = AccountingWriteService(db)
+        val movement = StockMovementCommand(
+            RecordId("move-1"), RecordId("biz-1"), ItemId("item-1"),
+            "PURCHASE", RecordId("doc-1"), 2_000, Money(1250),
+            "2026-12-09T00:00:00Z"
+        )
+        service.recordStockMovement(RecordStockMovementCommand(movement, mutation("STOCK_MOVEMENT", "move-1")))
+        assertEquals(listOf("begin", "stock", "outbox", "commit"), db.events)
+    }
+
 
 }

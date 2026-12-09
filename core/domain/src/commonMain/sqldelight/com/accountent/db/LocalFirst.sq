@@ -183,8 +183,8 @@ CREATE TABLE local_stock_movements (
     item_id TEXT NOT NULL REFERENCES local_items(id),
     source_type TEXT NOT NULL,
     source_id TEXT NOT NULL,
-    quantity_milli INTEGER NOT NULL,
-    unit_cost_paise INTEGER NOT NULL DEFAULT 0,
+    quantity_milli INTEGER NOT NULL CHECK (quantity_milli <> 0),
+    unit_cost_paise INTEGER NOT NULL DEFAULT 0 CHECK (unit_cost_paise >= 0),
     movement_date TEXT NOT NULL,
     created_at TEXT NOT NULL,
     UNIQUE(source_type, source_id, item_id)
@@ -264,6 +264,13 @@ INSERT INTO local_payment_allocations(
 insertLocalBusinessProfile:
 INSERT INTO local_business_profile(id, legal_name, gstin, state_code, updated_at)
 VALUES (?, ?, ?, ?, ?);
+
+
+insertLocalItem:
+INSERT INTO local_items(
+    id, business_id, name, item_type, unit_code, sale_price_paise,
+    purchase_price_paise, gst_rate_bps, track_stock, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 insertLocalParty:
 INSERT INTO local_parties(
