@@ -34,11 +34,23 @@ Accountent is an independent project. It may take inspiration from common small-
 
 Each device keeps a local database. Changes are queued and synced to an endpoint controlled by the owner over an authenticated encrypted connection. Financial changes use unique IDs and idempotent processing to prevent duplicate payments or invoices. If the server is unavailable, local work continues and sync resumes later.
 
-For the full requirements and technical direction, see [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
+## Development status
 
-## Current status
+- [x] Product requirements and privacy-first architecture
+- [x] Kotlin Multiplatform domain module scaffold (Android + JVM/Windows target)
+- [x] Core money, GST calculation, party/invoice/payment/stock models
+- [x] Payment allocation validation and starter unit tests
+- [ ] Run Gradle build and tests in CI
+- [ ] Local database, migrations and encrypted backup
+- [ ] Android and Windows UI
+- [ ] Owner-controlled sync service
+- [ ] End-to-end sync, accounting and restore tests
 
-**Planning/specification stage.** This repository currently contains the product specification; the application source, builds and sync service have not been implemented yet. Do not use this project for live accounting until releases are built, tested and verified.
+See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) for product requirements and [docs/DOMAIN_RULES.md](docs/DOMAIN_RULES.md) for accounting invariants.
+
+## Current warning
+
+This is an early development scaffold, **not a usable billing release yet**. Do not enter live business records until builds, tests, backup/restore and sync behavior have been verified.
 
 ## License
 
