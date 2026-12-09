@@ -9,6 +9,7 @@ interface AccountingTransaction {
     fun saveInvoiceLines(invoiceId: InvoiceId, lines: List<InvoiceLine>)
     fun savePayment(payment: Payment)
     fun saveAllocations(paymentId: PaymentId, allocations: List<PaymentAllocation>)
+    fun saveStockMovement(movement: StockMovementCommand)
     fun saveJournal(entry: JournalEntry)
     fun enqueue(mutation: OutboxMutation)
 }
@@ -27,6 +28,11 @@ data class RecordPaymentCommand(
     val payment: Payment,
     val allocations: List<PaymentAllocation>,
     val journal: JournalEntry,
+    val outboxMutation: OutboxMutation
+)
+
+data class RecordStockMovementCommand(
+    val movement: StockMovementCommand,
     val outboxMutation: OutboxMutation
 )
 
@@ -71,6 +77,19 @@ class AccountingWriteService(private val database: LocalAccountingDatabase) {
             tx.savePayment(payment)
             tx.saveAllocations(payment.id, command.allocations)
             tx.saveJournal(command.journal)
+            tx.enqueue(command.outboxMutation)
+        }
+    }
+
+
+    suspend fun recordStockMovement(command: RecordStockMovementCommand) {
+        val movement = command.movement
+        validateSourceMutation(command.outboxMutation, "STOCK_MOVEMENT", movement.id.value)
+        require(command.outboxMutation.businessId == movement.businessId) {
+            "Stock movement outbox business ID must match"
+        }
+        database.transaction { tx ->
+            tx.saveStockMovement(movement)
             tx.enqueue(command.outboxMutation)
         }
     }
