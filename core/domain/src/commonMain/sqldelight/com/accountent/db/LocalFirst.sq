@@ -260,3 +260,28 @@ INSERT INTO local_payment_allocations(
     id, payment_id, document_id, amount_paise
 ) VALUES (?, ?, ?, ?);
 
+
+insertLocalBusinessProfile:
+INSERT INTO local_business_profile(id, legal_name, gstin, state_code, updated_at)
+VALUES (?, ?, ?, ?, ?);
+
+insertLocalParty:
+INSERT INTO local_parties(
+    id, business_id, party_type, name, phone,
+    opening_balance_paise, opening_balance_side, is_active, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+countLocalDocuments:
+SELECT COUNT(*) FROM local_documents;
+
+countLocalDocumentLines:
+SELECT COUNT(*) FROM local_document_lines;
+
+countLocalPayments:
+SELECT COUNT(*) FROM local_payments;
+
+countLocalJournalEntries:
+SELECT COUNT(*) FROM local_journal_entries;
+
+countLocalOutbox:
+SELECT COUNT(*) FROM local_sync_outbox;
