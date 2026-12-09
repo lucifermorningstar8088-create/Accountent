@@ -285,3 +285,46 @@ SELECT COUNT(*) FROM local_journal_entries;
 
 countLocalOutbox:
 SELECT COUNT(*) FROM local_sync_outbox;
+
+
+-- Party statement rows use debit-positive / credit-negative accounting.
+-- Quotes are excluded because they are not posted accounting documents.
+getPartyOpeningBalance:
+SELECT opening_balance_paise AS openingBalancePaise,
+       opening_balance_side AS openingBalanceSide
+FROM local_parties
+WHERE id = ? AND business_id = ? AND is_active = 1;
+
+getPartyLedgerEntries:
+SELECT id, document_date AS entryDate, document_type || ' #' || document_number AS description,
+       CASE WHEN document_type IN ('SALE','PURCHASE_RETURN') THEN total_paise ELSE 0 END AS debitPaise,
+       CASE WHEN document_type IN ('PURCHASE','SALE_RETURN') THEN total_paise ELSE 0 END AS creditPaise
+FROM local_documents
+WHERE party_id = ? AND business_id = ? AND status = 'POSTED'
+  AND document_type <> 'QUOTE'
+UNION ALL
+SELECT id, payment_date AS entryDate, 'Payment ' || payment_number AS description,
+       CASE WHEN direction = 'PAID' THEN amount_paise ELSE 0 END AS debitPaise,
+       CASE WHEN direction = 'RECEIVED' THEN amount_paise ELSE 0 END AS creditPaise
+FROM local_payments
+WHERE party_id = ? AND business_id = ? AND status = 'POSTED'
+ORDER BY entryDate ASC, id ASC;
+
+insertLocalStockMovement:
+INSERT INTO local_stock_movements(
+    id, business_id, item_id, source_type, source_id, quantity_milli,
+    unit_cost_paise, movement_date, created_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+getItemStockValuePaise:
+SELECT COALESCE(SUM(quantity_milli * unit_cost_paise / 1000), 0)
+FROM local_stock_movements
+WHERE item_id = ? AND business_id = ?;
+
+getBusinessItemStock:
+SELECT item_id AS itemId, COALESCE(SUM(quantity_milli), 0) AS quantityMilli,
+       COALESCE(SUM(quantity_milli * unit_cost_paise / 1000), 0) AS stockValuePaise
+FROM local_stock_movements
+WHERE business_id = ?
+GROUP BY item_id
+ORDER BY item_id;
