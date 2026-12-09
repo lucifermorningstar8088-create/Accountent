@@ -202,8 +202,10 @@ $$;
 
 -- Posted invoice totals are not directly writable by app clients. Payment RPC
 -- runs as a controlled definer function and is the only path updating paid_paise.
-revoke update on public.invoices from authenticated;
-grant select, insert, delete on public.invoices to authenticated;
+revoke insert, update on public.invoices from authenticated;
+grant select, delete on public.invoices to authenticated;
+revoke insert, update, delete on public.invoice_lines from authenticated;
+grant select on public.invoice_lines to authenticated;
 revoke all on function public.post_invoice(uuid,uuid,text,public.document_kind,date,date,text,jsonb,text) from public;
 revoke all on function public.post_payment(uuid,uuid,text,public.payment_direction,public.payment_method,bigint,date,jsonb,text,text) from public;
 grant execute on function public.post_invoice(uuid,uuid,text,public.document_kind,date,date,text,jsonb,text) to authenticated;
