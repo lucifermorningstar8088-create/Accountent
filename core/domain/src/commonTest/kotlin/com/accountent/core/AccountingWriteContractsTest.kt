@@ -65,4 +65,30 @@ class AccountingWriteContractsTest {
         }
         assertEquals(emptyList(), db.events)
     }
+
+    @Test fun paymentLedgerAndOutboxAreCommittedTogether() = runTest {
+        val db = FakeDatabase()
+        val service = AccountingWriteService(db)
+        val payment = Payment(
+            PaymentId("pay-1"), PartyId("party-1"), Money(300),
+            Instant.parse("2026-12-09T00:00:00Z")
+        )
+        val paymentJournal = JournalEntry(
+            RecordId("je-pay-1"), "PAYMENT", RecordId("pay-1"),
+            Instant.parse("2026-12-09T00:00:00Z"),
+            listOf(JournalLine("CASH", debit = Money(300)), JournalLine("AR", credit = Money(300)))
+        )
+        val mutation = OutboxMutation(
+            RecordId("mut-pay-1"), RecordId("biz-1"), "PAYMENT", RecordId("pay-1"),
+            "UPSERT", "{}", "2026-12-09T00:00:00Z"
+        )
+        service.recordPayment(RecordPaymentCommand(
+            payment,
+            listOf(PaymentAllocation(payment.id, InvoiceId("inv-1"), Money(300))),
+            paymentJournal,
+            mutation
+        ))
+        assertEquals(listOf("begin", "payment", "allocations", "journal", "outbox", "commit"), db.events)
+    }
+
 }
