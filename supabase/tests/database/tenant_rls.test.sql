@@ -62,6 +62,7 @@ select throws_ok(
     values ('20000000-0000-4000-8000-000000000001','CUSTOMER','Cross-tenant party')$$,
   '42501',null,'Non-member cannot write into another tenant'
 );
+reset role;
 select is(
   (select count(*)::integer from public.parties where business_id='20000000-0000-4000-8000-000000000001'),
   1,
