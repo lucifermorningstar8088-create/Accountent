@@ -47,4 +47,35 @@ class PartyLedgerTest {
             )
         }
     }
+    @Test fun partyLedgerServiceScopesRequestsAndReturnsStatement() {
+        var requestedParty: PartyId? = null
+        var requestedBusiness: RecordId? = null
+        val source = object : PartyLedgerDataSource {
+            override suspend fun openingBalance(partyId: PartyId, businessId: RecordId): PartyLedgerOpening? {
+                requestedParty = partyId
+                requestedBusiness = businessId
+                return PartyLedgerOpening(Money(1_000), LedgerSide.DEBIT)
+            }
+            override suspend fun entries(partyId: PartyId, businessId: RecordId) =
+                listOf(PartyLedgerEntry("payment", "2026-12-02", "Receipt", credit = Money(400)))
+        }
+        val statement = PartyLedgerService(source).statement(PartyId("party-a"), RecordId("biz-a"))
+        assertEquals(PartyId("party-a"), requestedParty)
+        assertEquals(RecordId("biz-a"), requestedBusiness)
+        assertEquals(Money(600), statement.closingBalance.amount)
+        assertEquals(LedgerSide.DEBIT, statement.closingBalance.side)
+        assertEquals(1, statement.entries.size)
+    }
+
+    @Test fun stockMovementRejectsZeroQuantityAndNegativeCost() {
+        assertFailsWith<IllegalArgumentException> {
+            StockMovementCommand(RecordId("m1"), RecordId("b1"), ItemId("i1"), "PURCHASE",
+                RecordId("doc1"), 0, Money(10), "2026-12-01")
+        }
+        assertFailsWith<IllegalArgumentException> {
+            StockMovementCommand(RecordId("m2"), RecordId("b1"), ItemId("i1"), "PURCHASE",
+                RecordId("doc1"), 1_000, Money(-1), "2026-12-01")
+        }
+    }
+
 }
