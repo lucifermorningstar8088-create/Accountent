@@ -1,6 +1,6 @@
-# Accountent Python API
+# Accountent Python services
 
-FastAPI service for the Android and Windows clients. The Kotlin Multiplatform client remains the app; this folder is the separately deployable Python API.
+This folder contains the Python/FastAPI backend for the planned all-Python Android and Windows system. The client migration is in progress; the current service is still a scaffold.
 
 ## Run locally
 
@@ -25,8 +25,14 @@ docker compose ps
 docker compose logs -f api
 ```
 
-The container runs as a non-root user and includes a health check. Stop it with `docker compose down`.
+The container runs as non-root and includes a health check. Stop it with `docker compose down`.
 
 ## Current scope
 
-This first backend milestone provides the service skeleton and liveness endpoints only. It does **not** yet connect to Supabase, authenticate users, read/write accounting records, or perform synchronization. Database credentials must stay in server-side environment variables and must never be embedded in Android/Windows builds or committed to Git.
+The current milestone provides service and liveness endpoints only. Supabase authentication/database access, accounting APIs, worker, client apps and synchronization are not implemented yet.
+
+## Security
+
+Database credentials and Supabase server secrets must remain in server-side environment variables or deployment secrets. Never embed service-role keys in Android/Windows builds, logs, or Git. Tenant authorization and RLS must be implemented and tested before real business data is used.
+
+See [../docs/PYTHON_MIGRATION.md](../docs/PYTHON_MIGRATION.md) for the phased migration and acceptance gates.
