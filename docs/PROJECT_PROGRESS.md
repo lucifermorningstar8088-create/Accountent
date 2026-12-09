@@ -18,6 +18,7 @@ This is a milestone-based estimate of the complete usable product, not a line-of
 - Return/credit-note settlement design written; implementation is not yet done.
 - Added a fail-closed database guard: unsupported sale/purchase returns cannot post until source-document linkage and correct credit/refund settlement exist. Added two regression tests.
 - Fixed a posted-invoice line loophole: after the posting journal exists, extra invoice lines are rejected. Added a regression test; original line edits/deletes were already blocked.
+- Added a database policy hardening migration: authenticated clients can create/update invoices and invoice lines only while draft; payments, allocations, stock movements and journal records are writable only through trusted posting functions. Added direct-write rejection tests; CI verification is pending.
 
 ## In progress
 - CI output hardening: local Supabase startup logs can contain development credentials. The workflow now suppresses successful startup logs and avoids printing credential-bearing logs on failure. New CI run must verify this change.
