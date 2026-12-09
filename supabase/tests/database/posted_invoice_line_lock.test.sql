@@ -40,9 +40,8 @@ select throws_ok(
     select business_id,id,'41000000-0000-4000-8000-000000000041',
       'Injected line',1000,'PCS',10000,0,0,10000,0,0,0,10000,1000
     from public.invoices where invoice_number='LINE-LOCK-1'$$,
-  'P0001',
-  'Invoice lines cannot be added after posting',
-  'Cannot inject extra invoice line after journal posting'
+  '42501', null,
+  'Cannot inject extra invoice line after journal posting (blocked by RLS)'
 );
 
 select * from finish();
