@@ -34,8 +34,7 @@ create table public.business_members (
   role public.business_role not null default 'READ_ONLY',
   active boolean not null default true,
   created_at timestamptz not null default now(),
-  primary key (business_id, user_id),
-  check (role <> 'OWNER' or user_id = (select owner_user_id from public.businesses where id = business_id))
+  primary key (business_id, user_id)
 );
 
 create table public.parties (
@@ -309,7 +308,7 @@ create policy items_update on public.items for update to authenticated using (pu
 create policy items_delete on public.items for delete to authenticated using (public.has_business_role(business_id, array['OWNER','ADMIN']::public.business_role[]));
 
 create policy invoices_select on public.invoices for select to authenticated using (public.is_business_member(business_id));
-create policy invoices_insert on public.invoices for insert to authenticated with check (public.has_business_role(business_id, array['OWNER','ADMIN','STAFF']::public.business_role[]));
+create policy invoices_insert on public.invoices for insert to authenticated with check (created_by = (select auth.uid()) and public.has_business_role(business_id, array['OWNER','ADMIN','STAFF']::public.business_role[]));
 create policy invoices_update on public.invoices for update to authenticated using (public.has_business_role(business_id, array['OWNER','ADMIN','STAFF']::public.business_role[])) with check (public.has_business_role(business_id, array['OWNER','ADMIN','STAFF']::public.business_role[]));
 create policy invoices_delete on public.invoices for delete to authenticated using (status = 'DRAFT' and public.has_business_role(business_id, array['OWNER','ADMIN']::public.business_role[]));
 
@@ -319,7 +318,7 @@ create policy invoice_lines_update on public.invoice_lines for update to authent
 create policy invoice_lines_delete on public.invoice_lines for delete to authenticated using (public.has_business_role(business_id, array['OWNER','ADMIN','STAFF']::public.business_role[]));
 
 create policy payments_select on public.payments for select to authenticated using (public.is_business_member(business_id));
-create policy payments_insert on public.payments for insert to authenticated with check (public.has_business_role(business_id, array['OWNER','ADMIN','STAFF']::public.business_role[]));
+create policy payments_insert on public.payments for insert to authenticated with check (created_by = (select auth.uid()) and public.has_business_role(business_id, array['OWNER','ADMIN','STAFF']::public.business_role[]));
 create policy payments_update on public.payments for update to authenticated using (public.has_business_role(business_id, array['OWNER','ADMIN']::public.business_role[])) with check (public.has_business_role(business_id, array['OWNER','ADMIN']::public.business_role[]));
 create policy payments_delete on public.payments for delete to authenticated using (status = 'VOID' and public.has_business_role(business_id, array['OWNER']::public.business_role[]));
 
@@ -351,3 +350,93 @@ create policy outbox_update on public.sync_outbox for update to authenticated us
 
 -- Tables are exposed through the API only to authenticated users; RLS still applies.
 grant select, insert, update, delete on all tables in schema public to authenticated;
+
+
+-- Keep timestamps server-generated and prevent edits to posted financial source records.
+create or replace function public.set_updated_at()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+create trigger businesses_set_updated_at before update on public.businesses
+for each row execute function public.set_updated_at();
+create trigger parties_set_updated_at before update on public.parties
+for each row execute function public.set_updated_at();
+create trigger items_set_updated_at before update on public.items
+for each row execute function public.set_updated_at();
+create trigger invoices_set_updated_at before update on public.invoices
+for each row execute function public.set_updated_at();
+
+create or replace function public.guard_posted_invoice()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if old.status = 'POSTED' then
+    if new.status not in ('POSTED','VOID') then
+      raise exception 'Posted invoice status transition is not allowed';
+    end if;
+    if new.status = 'POSTED' and
+       (to_jsonb(new) - 'updated_at') is distinct from (to_jsonb(old) - 'updated_at') then
+      raise exception 'Posted invoices are immutable; create a correction or reversal';
+    end if;
+    if new.status = 'VOID' and
+       (to_jsonb(new) - array['status','updated_at']) is distinct from
+       (to_jsonb(old) - array['status','updated_at']) then
+      raise exception 'Void action cannot alter invoice financial data';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger invoices_guard_posted before update on public.invoices
+for each row execute function public.guard_posted_invoice();
+
+create or replace function public.guard_invoice_line_parent()
+returns trigger language plpgsql set search_path = ''
+as $$
+declare
+  parent_id uuid;
+  parent_status public.document_status;
+begin
+  parent_id := coalesce(new.invoice_id, old.invoice_id);
+  select status into parent_status from public.invoices where id = parent_id;
+  if parent_status is distinct from 'DRAFT' then
+    raise exception 'Invoice lines can only be changed while invoice is a draft';
+  end if;
+  return coalesce(new, old);
+end;
+$$;
+
+create trigger invoice_lines_guard_parent
+before insert or update or delete on public.invoice_lines
+for each row execute function public.guard_invoice_line_parent();
+
+create or replace function public.guard_posted_payment()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if old.status = 'POSTED' then
+    if new.status not in ('POSTED','VOID') then
+      raise exception 'Posted payment status transition is not allowed';
+    end if;
+    if new.status = 'POSTED' and
+       (to_jsonb(new) - 'updated_at') is distinct from (to_jsonb(old) - 'updated_at') then
+      raise exception 'Posted payments are immutable; create a correction or reversal';
+    end if;
+    if new.status = 'VOID' and
+       (to_jsonb(new) - array['status']) is distinct from
+       (to_jsonb(old) - array['status']) then
+      raise exception 'Void action cannot alter payment data';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger payments_guard_posted before update on public.payments
+for each row execute function public.guard_posted_payment();
