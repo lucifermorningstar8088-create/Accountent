@@ -5,8 +5,6 @@ package com.accountent.core
  * balance is debit (normally receivable); a negative one is credit
  * (normally payable). All amounts are integer paise.
  */
-enum class LedgerSide { DEBIT, CREDIT }
-
 data class PartyLedgerEntry(
     val id: String,
     val date: String,
