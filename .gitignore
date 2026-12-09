@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+**/build/
+
+# Android
+local.properties
+*.iml
+.idea/
+
+# Signing and secrets
+*.jks
+*.keystore
+.env
+.env.*
+
+# Local business data and backups
+*.db
+*.sqlite
+*.sqlite3
+*.backup
+*.accountent-backup
