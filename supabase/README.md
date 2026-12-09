@@ -17,13 +17,15 @@ Accountent has schema/RLS migrations, atomic invoice/payment posting RPCs, and i
 - `202612090001_initial_schema.sql`: business tables, indexes, RLS policies, and foundational guards.
 - `202612090002_atomic_posting.sql`: transaction-scoped invoice and payment posting RPCs.
 - `202612090003_validate_item_tax_rate.sql`: rejects invoice line GST rates that differ from the catalog item's rate and blocks inactive catalog items on new invoice lines.
+- `202612090004_balanced_journal_guard.sql`: deferrable transaction-end validation requiring posted journal entries to have at least two lines and equal debit/credit totals; client-side journal mutations are revoked.
 - `tests/database/tenant_rls.test.sql`: basic tenant isolation and read-only role tests.
 - `tests/database/item_tax_validation.test.sql`: validates server-side catalog GST enforcement.
+- `tests/database/journal_balance.test.sql`: tests rejection of unbalanced and empty journal entries.
 
 ## Important limitations
 
 - No live Supabase project is connected; no migration or SQL test has been run against PostgreSQL in this workflow.
-- Atomic posting does not yet create journal entries or stock movements in the same transaction.
+- Atomic invoice posting does not yet create journal entries or stock movements in the same transaction. The new journal guard validates entries when created, but does not yet generate invoice accounting.
 - Return documents still require dedicated credit-note/accounting semantics.
 - Duplicate/idempotent retries, tax rounding policy, and immutable audit trail need further work.
 - Multi-device sync, change-feed cursor protocol, local SQLite outbox processing, and conflict resolution are not implemented.
