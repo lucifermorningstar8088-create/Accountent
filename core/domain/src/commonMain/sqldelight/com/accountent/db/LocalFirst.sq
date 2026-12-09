@@ -70,11 +70,10 @@ UPDATE local_sync_outbox SET conflict = 1, last_error = ?
 WHERE mutation_id = ?;
 
 insertOutbox:
-INSERT INTO local_sync_outbox(
+INSERT OR IGNORE INTO local_sync_outbox(
     mutation_id, business_id, entity_type, entity_id, operation,
     payload_json, created_at, attempt_count
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT(mutation_id) DO NOTHING;
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 
 
 CREATE TABLE local_documents (
