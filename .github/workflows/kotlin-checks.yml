@@ -28,4 +28,4 @@ jobs:
       - name: Run domain desktop tests
         run: gradle --no-daemon :core:domain:desktopTest
       - name: Compile Android domain target
-        run: gradle --no-daemon :core:domain:compileKotlinAndroid
+        run: gradle --no-daemon :core:domain:compileDebugKotlinAndroid
