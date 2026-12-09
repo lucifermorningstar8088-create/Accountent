@@ -35,7 +35,7 @@ data class OutboxMutation(
  * business-record persistence + enqueue(). Never acknowledge before commit.
  */
 interface LocalFirstStore {
-    fun enqueue(mutation: OutboxMutation)
+    suspend fun enqueue(mutation: OutboxMutation)
     suspend fun pending(limit: Int = 100): List<OutboxMutation>
     suspend fun markSynced(mutationId: RecordId, serverRevision: Long)
     suspend fun markFailed(mutationId: RecordId, message: String)
