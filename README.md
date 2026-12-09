@@ -9,10 +9,19 @@ Accountent is being designed for Indian small businesses that need GST/non-GST b
 - Android and Windows support with platform-appropriate interfaces.
 - Local-first billing: continue working without internet.
 - Owner-controlled synchronization between devices.
-- Self-hosted sync service; no mandatory vendor cloud.
+- Self-hosted backend and owner-controlled Supabase database.
 - Private backups, data export and restore.
 - No advertising or hidden analytics.
 - Accounting correctness and traceable financial records.
+
+## Architecture
+
+- **Android + Windows clients:** Kotlin Multiplatform, local SQLite, offline-first workflow.
+- **Backend API:** Python 3.12 + FastAPI, intended for authenticated accounting operations and sync.
+- **Container:** Docker / Docker Compose for repeatable local development and deployment.
+- **Database:** owner-controlled Supabase PostgreSQL, with Auth and Row Level Security.
+
+The Python API is currently only a scaffold with health endpoints. Supabase authentication, database access, accounting endpoints and sync are not implemented yet. The Kotlin/SQLDelight local data layer remains in place while the backend is built; it is not being silently replaced by Python.
 
 ## Original implementation
 
@@ -32,25 +41,31 @@ Accountent is an independent project. It may take inspiration from common small-
 
 ## Privacy and sync
 
-Each device keeps a local SQLite database. Changes are queued and synced to the owner's Supabase project over authenticated TLS, with Auth and Row Level Security (RLS). Supabase Realtime may notify devices of changes, while the sync worker fetches and reconciles canonical rows. Financial changes use stable IDs and idempotent processing to prevent duplicate payments or invoices. If the internet or Supabase is unavailable, local work continues and sync resumes later. Never place a service-role key in client apps or the repository.
+Each device keeps a local SQLite database. Changes will be queued and synced to the owner's Supabase project over authenticated TLS, with Auth and Row Level Security (RLS). Supabase Realtime may notify devices of changes, while the sync worker fetches and reconciles canonical rows. Financial changes use stable IDs and idempotent processing to prevent duplicate payments or invoices. If the internet or Supabase is unavailable, local work continues and sync resumes later. Never place a service-role key in client apps or the repository.
 
 ## Development status
 
 - [x] Product requirements and privacy-first architecture
 - [x] Kotlin Multiplatform domain module scaffold (Android + JVM/Windows target)
 - [x] Core money, GST calculation, party/invoice/payment/stock models
-- [x] Payment allocation validation and starter unit tests
-- [ ] Run Gradle build and tests in CI
+- [x] Initial Python FastAPI + Docker backend scaffold
+- [ ] Verify all Kotlin domain tests and Android compilation
+- [ ] Supabase API authentication and database access
 - [ ] Local database, migrations and encrypted backup
 - [ ] Android and Windows UI
-- [ ] Supabase schema, Auth and RLS policies\n- [ ] Local SQLite database, migrations and outbox\n- [ ] Authenticated Supabase sync worker and realtime invalidation
-- [ ] End-to-end sync, accounting and restore tests
+- [ ] Authenticated sync worker and conflict handling
+- [ ] End-to-end accounting, sync and restore tests
+- [ ] APK and Windows installer release validation
 
 See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) for product requirements and [docs/DOMAIN_RULES.md](docs/DOMAIN_RULES.md) for accounting invariants.
 
+## Run the Python API
+
+See [backend/README.md](backend/README.md) for local Python and Docker instructions.
+
 ## Current warning
 
-This is an early development scaffold, **not a usable billing release yet**. Do not enter live business records until builds, tests, backup/restore and sync behavior have been verified.
+This is an early development scaffold, **not a usable billing release yet**. The API currently exposes health endpoints only. Do not enter live business records until builds, accounting tests, backup/restore and sync behavior have been verified.
 
 ## License
 
