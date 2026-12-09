@@ -90,4 +90,51 @@ class SqlDelightAccountingDatabaseTest {
             driver.close()
         }
     }
+    @Test fun paymentAllocationsJournalAndOutboxCommitTogether() = runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        try {
+            val db = database(driver)
+            val writer = AccountingWriteService(SqlDelightAccountingDatabase(db))
+            writer.postInvoice(
+                PostInvoiceCommand(invoice("inv-1"), journal("journal-1", "inv-1"), mutation("mut-1", "inv-1"))
+            )
+            val payment = Payment(
+                id = PaymentId("pay-1"),
+                partyId = PartyId("party-1"),
+                amount = Money(3_000),
+                receivedAt = Instant.parse("2026-12-09T00:00:00Z"),
+                businessId = RecordId("biz-1"),
+                paymentNumber = "REC-001",
+                direction = PaymentDirection.RECEIVED,
+                method = PaymentMethod.UPI
+            )
+            val paymentJournal = JournalEntry(
+                RecordId("journal-pay-1"), "PAYMENT", RecordId("pay-1"),
+                payment.receivedAt,
+                listOf(
+                    JournalLine("BANK", debit = Money(3_000)),
+                    JournalLine("AR", credit = Money(3_000))
+                )
+            )
+            val paymentMutation = OutboxMutation(
+                RecordId("mut-pay-1"), RecordId("biz-1"), "PAYMENT", RecordId("pay-1"),
+                "UPSERT", """{"paymentId":"pay-1"}""", "2026-12-09T00:00:00Z"
+            )
+            writer.recordPayment(
+                RecordPaymentCommand(
+                    payment,
+                    listOf(PaymentAllocation(payment.id, InvoiceId("inv-1"), Money(3_000))),
+                    paymentJournal,
+                    paymentMutation
+                )
+            )
+            val q = db.localFirstQueries
+            assertEquals(1L, q.countLocalPayments().executeAsOne())
+            assertEquals(2L, q.countLocalJournalEntries().executeAsOne())
+            assertEquals(2L, q.countLocalOutbox().executeAsOne())
+        } finally {
+            driver.close()
+        }
+    }
+
 }
