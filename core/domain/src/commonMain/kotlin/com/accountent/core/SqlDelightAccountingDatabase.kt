@@ -127,6 +127,20 @@ class SqlDelightAccountingDatabase(
             }
         }
 
+        override fun saveStockMovement(movement: StockMovementCommand) {
+            queries.insertLocalStockMovement(
+                movement.id.value,
+                movement.businessId.value,
+                movement.itemId.value,
+                movement.sourceType,
+                movement.sourceId.value,
+                movement.quantityMilliUnits,
+                movement.unitCost.paise,
+                movement.occurredAt,
+                movement.occurredAt
+            )
+        }
+
         override fun saveJournal(entry: JournalEntry) {
             val business = requireNotNull(businessId) {
                 "Invoice or payment must be saved before its journal"
