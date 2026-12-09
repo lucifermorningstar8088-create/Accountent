@@ -2,12 +2,13 @@
 
 Last updated: 2026-12-09
 
-## Overall completion estimate: 44%
+## Overall completion estimate: 48%
 
 Milestone-based estimate of the complete usable product. The increase reflects accounting schema, models, validation and atomic posting contracts/use cases; it does not imply a complete billing app or live cloud sync.
 
 ## Completed
-- Accounting engine bulk 1: hardened GST arithmetic with rate bounds and overflow checks; added multi-line invoice calculation using milli-unit quantities and paise rounding; hardened payment allocations against overflow and cumulative over-allocation; added boundary tests. PR #11 is open as draft and CI is running.
+- Accounting persistence bulk 2: added explicit business/document/payment metadata, SQLDelight payment/allocation insert queries, and a concrete transaction adapter that writes invoice header/lines, payment/allocation, journal and outbox inside SQLDelight transactions. Added in-memory SQLite commit/rollback integration tests. PR #12 CI pending.
+- Accounting engine bulk 1: hardened GST arithmetic with rate bounds and overflow checks; added multi-line invoice calculation using milli-unit quantities and paise rounding; hardened payment allocations against overflow and cumulative over-allocation; added boundary tests. PR #11 merged after CI; its GST/invoice/payment validation changes are now in main.
 - Product requirements, accounting invariants and privacy architecture.
 - Kotlin Multiplatform domain foundation and tests.
 - Initial Supabase schema, tenant RLS and posting guards.
@@ -26,7 +27,7 @@ Milestone-based estimate of the complete usable product. The increase reflects a
 ## In progress
 - Generate SQLDelight database and verify Gradle build.
 - Review and merge accounting engine bulk 1 only after CI passes.
-- Implement SQLDelight accounting transaction adapter for invoices, payments, journals and atomic outbox writes.
+- Complete verification of the SQLDelight accounting transaction adapter for invoices, payments, journals and atomic outbox writes.
 - Supabase Auth/client integration, server-side mutation endpoint and sync.
 - User-facing Android and Windows screens.
 
