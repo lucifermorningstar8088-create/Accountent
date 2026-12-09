@@ -75,7 +75,7 @@ begin
     if v_qty<=0 or v_price<0 or v_disc<0 or v_rate<0 or v_rate>10000 then
       raise exception 'Invalid invoice line values';
     end if;
-    v_raw := ((v_qty::numeric*v_price+500)/1000)::bigint;
+    v_raw := floor((v_qty::numeric*v_price+500)/1000)::bigint;
     if v_disc>v_raw then raise exception 'Discount exceeds line amount'; end if;
     v_taxable := v_raw-v_disc;
     if p_place_of_supply_state_code=v_business_state then
@@ -115,7 +115,7 @@ begin
     v_price := (v_line->>'unit_price_paise')::bigint;
     v_disc := coalesce((v_line->>'discount_paise')::bigint,0);
     v_rate := coalesce((v_line->>'gst_rate_bps')::integer,0);
-    v_raw := ((v_qty::numeric*v_price+500)/1000)::bigint;
+    v_raw := floor((v_qty::numeric*v_price+500)/1000)::bigint;
     v_taxable := v_raw-v_disc;
     if p_place_of_supply_state_code=v_business_state then
       v_cgst:=floor(v_taxable::numeric*v_rate/20000)::bigint;
