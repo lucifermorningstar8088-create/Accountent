@@ -17,6 +17,7 @@ This is a milestone-based estimate of the complete usable product, not a line-of
 - Kotlin desktop domain tests and Android domain compilation passed.
 - Return/credit-note settlement design written; implementation is not yet done.
 - Added a fail-closed database guard: unsupported sale/purchase returns cannot post until source-document linkage and correct credit/refund settlement exist. Added two regression tests.
+- Fixed a posted-invoice line loophole: after the posting journal exists, extra invoice lines are rejected. Added a regression test; original line edits/deletes were already blocked.
 
 ## In progress
 - CI output hardening: local Supabase startup logs can contain development credentials. The workflow now suppresses successful startup logs and avoids printing credential-bearing logs on failure. New CI run must verify this change.
