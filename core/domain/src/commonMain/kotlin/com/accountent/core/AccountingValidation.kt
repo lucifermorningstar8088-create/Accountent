@@ -50,7 +50,7 @@ data class JournalEntry(
     val lines: List<JournalLine>
 )
 
-object AccountingValidation {
+object AccountingValidation {\n    private fun checkedAdd(left: Long, right: Long): Long {\n        require(right >= 0 && left <= Long.MAX_VALUE - right) { "Accounting total overflow" }\n        return left + right\n    }
     fun validateJournal(lines: List<JournalLine>) {
         require(lines.size >= 2) { "Journal entry requires at least two lines" }
         lines.forEach {
@@ -60,15 +60,15 @@ object AccountingValidation {
                 "Each journal line must contain either debit or credit"
             }
         }
-        val debitTotal = lines.fold(0L) { total, line -> Math.addExact(total, line.debit.paise) }
-        val creditTotal = lines.fold(0L) { total, line -> Math.addExact(total, line.credit.paise) }
+        val debitTotal = lines.fold(0L) { total, line -> checkedAdd(total, line.debit.paise) }
+        val creditTotal = lines.fold(0L) { total, line -> checkedAdd(total, line.credit.paise) }
         require(debitTotal == creditTotal) { "Journal entry is not balanced" }
     }
 
     fun validateAllocation(paymentAmount: Money, allocations: List<Money>) {
         require(paymentAmount.paise > 0) { "Payment amount must be positive" }
         require(allocations.all { it.paise > 0 }) { "Allocation amounts must be positive" }
-        val allocated = allocations.fold(0L) { total, amount -> Math.addExact(total, amount.paise) }
+        val allocated = allocations.fold(0L) { total, amount -> checkedAdd(total, amount.paise) }
         require(allocated <= paymentAmount.paise) { "Allocations exceed payment amount" }
     }
 }
