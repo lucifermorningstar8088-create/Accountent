@@ -14,7 +14,21 @@ class SqlDelightLocalFirstStore(
 ) : LocalFirstStore {
 
     override suspend fun enqueue(mutation: OutboxMutation) {
-        database.localSyncOutboxQueries.insertOutbox(
+        val queries = database.localSyncOutboxQueries
+        val existing = queries.selectOutboxByMutationId(mutation.mutationId.value)
+            .executeAsOneOrNull()
+        if (existing != null) {
+            require(
+                existing.businessId == mutation.businessId.value &&
+                    existing.entityType == mutation.entityType &&
+                    existing.entityId == mutation.entityId.value &&
+                    existing.operation == mutation.operation &&
+                    existing.payloadJson == mutation.payloadJson &&
+                    existing.createdAt == mutation.createdAt
+            ) { "Mutation ID already exists with different content" }
+            return // idempotent retry: do not reset retry/conflict/sync state
+        }
+        queries.insertOutbox(
             mutation.mutationId.value,
             mutation.businessId.value,
             mutation.entityType,
