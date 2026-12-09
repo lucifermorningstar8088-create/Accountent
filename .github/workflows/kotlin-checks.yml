@@ -40,6 +40,10 @@ jobs:
         with:
           version: latest
       - name: Start local Supabase and apply migrations
-        run: supabase start
+        run: |
+          if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            echo "::error::Supabase local stack failed to start. Detailed output is withheld because startup logs may contain local development credentials."
+            exit 1
+          fi
       - name: Run database tests
         run: supabase test db
