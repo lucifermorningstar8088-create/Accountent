@@ -13,16 +13,16 @@ class AccountingWriteContractsTest {
             events += event
             if (event == failOn) error("Simulated storage failure at $event")
         }
-        override suspend fun <T> transaction(block: suspend (AccountingTransaction) -> T): T {
+        override fun <T> transaction(block: (AccountingTransaction) -> T): T {
             record("begin")
             return try {
                 val result = block(object : AccountingTransaction {
-                    override suspend fun saveInvoice(invoice: Invoice) { record("invoice") }
-                    override suspend fun saveInvoiceLines(invoiceId: InvoiceId, lines: List<InvoiceLine>) { record("lines") }
-                    override suspend fun savePayment(payment: Payment) { record("payment") }
-                    override suspend fun saveAllocations(paymentId: PaymentId, allocations: List<PaymentAllocation>) { record("allocations") }
-                    override suspend fun saveJournal(entry: JournalEntry) { record("journal") }
-                    override suspend fun enqueue(mutation: OutboxMutation) { record("outbox") }
+                    override fun saveInvoice(invoice: Invoice) { record("invoice") }
+                    override fun saveInvoiceLines(invoiceId: InvoiceId, lines: List<InvoiceLine>) { record("lines") }
+                    override fun savePayment(payment: Payment) { record("payment") }
+                    override fun saveAllocations(paymentId: PaymentId, allocations: List<PaymentAllocation>) { record("allocations") }
+                    override fun saveJournal(entry: JournalEntry) { record("journal") }
+                    override fun enqueue(mutation: OutboxMutation) { record("outbox") }
                 })
                 record("commit")
                 result
