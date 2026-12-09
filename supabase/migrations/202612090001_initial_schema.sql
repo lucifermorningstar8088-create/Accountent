@@ -400,18 +400,24 @@ create or replace function public.guard_invoice_line_parent()
 returns trigger language plpgsql set search_path = ''
 as $$
 declare
-  parent_id uuid;
   parent_status public.document_status;
 begin
-  parent_id := coalesce(new.invoice_id, old.invoice_id);
-  select status into parent_status from public.invoices where id = parent_id;
-  if parent_status is distinct from 'DRAFT' then
-    raise exception 'Invoice lines can only be changed while invoice is a draft';
+  if tg_op <> 'INSERT' then
+    select status into parent_status from public.invoices where id = old.invoice_id;
+    if parent_status is distinct from 'DRAFT' then
+      raise exception 'Invoice lines cannot be changed after their original invoice is posted';
+    end if;
+  end if;
+  if tg_op <> 'DELETE' then
+    select status into parent_status from public.invoices where id = new.invoice_id;
+    if parent_status is distinct from 'DRAFT' then
+      raise exception 'Invoice lines can only be added to a draft invoice';
+    end if;
   end if;
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$;
+$$;
 
 create trigger invoice_lines_guard_parent
 before insert or update or delete on public.invoice_lines
