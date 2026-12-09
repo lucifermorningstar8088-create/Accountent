@@ -50,7 +50,11 @@ data class JournalEntry(
     val lines: List<JournalLine>
 )
 
-object AccountingValidation {\n    private fun checkedAdd(left: Long, right: Long): Long {\n        require(right >= 0 && left <= Long.MAX_VALUE - right) { "Accounting total overflow" }\n        return left + right\n    }
+object AccountingValidation {
+    private fun checkedAdd(left: Long, right: Long): Long {
+        require(right >= 0 && left <= Long.MAX_VALUE - right) { "Accounting total overflow" }
+        return left + right
+    }
     fun validateJournal(lines: List<JournalLine>) {
         require(lines.size >= 2) { "Journal entry requires at least two lines" }
         lines.forEach {
