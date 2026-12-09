@@ -169,7 +169,8 @@ create table public.journal_entries (
   memo text,
   status text not null default 'POSTED' check (status in ('POSTED','REVERSED')),
   created_at timestamptz not null default now(),
-  unique (business_id, source_type, source_id)
+  unique (business_id, source_type, source_id),
+  unique (business_id, id)
 );
 
 create table public.journal_lines (

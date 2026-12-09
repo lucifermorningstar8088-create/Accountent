@@ -1,4 +1,4 @@
-name: Kotlin checks
+name: Kotlin and database checks
 
 on:
   push:
@@ -29,3 +29,17 @@ jobs:
         run: gradle --no-daemon :core:domain:desktopTest
       - name: Compile Android domain target
         run: gradle --no-daemon :core:domain:compileDebugKotlinAndroid
+
+  database-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local Supabase and apply migrations
+        run: supabase start
+      - name: Run database tests
+        run: supabase test db
