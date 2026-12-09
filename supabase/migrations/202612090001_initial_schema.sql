@@ -380,7 +380,7 @@ begin
       raise exception 'Posted invoice status transition is not allowed';
     end if;
     if new.status = 'POSTED' and
-       (to_jsonb(new) - 'updated_at') is distinct from (to_jsonb(old) - 'updated_at') then
+       (to_jsonb(new) - array['updated_at','paid_paise']) is distinct from (to_jsonb(old) - array['updated_at','paid_paise']) then
       raise exception 'Posted invoices are immutable; create a correction or reversal';
     end if;
     if new.status = 'VOID' and
@@ -403,18 +403,18 @@ declare
   parent_status public.document_status;
 begin
   if tg_op <> 'INSERT' then
-    select status into parent_status from public.invoices where id = old.invoice_id;
+    select status into parent_status from public.invoices where id=old.invoice_id;
     if parent_status is distinct from 'DRAFT' then
-      raise exception 'Invoice lines cannot be changed after their original invoice is posted';
+      raise exception 'Invoice lines cannot be changed after posting';
     end if;
   end if;
   if tg_op <> 'DELETE' then
-    select status into parent_status from public.invoices where id = new.invoice_id;
-    if parent_status is distinct from 'DRAFT' then
-      raise exception 'Invoice lines can only be added to a draft invoice';
+    select status into parent_status from public.invoices where id=new.invoice_id;
+    if parent_status not in ('DRAFT','POSTED') then
+      raise exception 'Invoice line parent is invalid';
     end if;
   end if;
-  if tg_op = 'DELETE' then return old; end if;
+  if tg_op='DELETE' then return old; end if;
   return new;
 end;
 $$;
