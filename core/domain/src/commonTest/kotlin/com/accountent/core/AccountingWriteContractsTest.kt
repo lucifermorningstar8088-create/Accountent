@@ -4,6 +4,7 @@ import kotlinx.datetime.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlinx.coroutines.test.runTest
 
 class AccountingWriteContractsTest {
     private class FakeDatabase : LocalAccountingDatabase {
@@ -48,23 +49,19 @@ class AccountingWriteContractsTest {
         "UPSERT", "{}", "2026-12-09T00:00:00Z"
     )
 
-    @Test fun invoiceAndLedgerAndOutboxCommitInOneTransaction() {
+    @Test fun invoiceAndLedgerAndOutboxCommitInOneTransaction() = runTest {
         val db = FakeDatabase()
         val service = AccountingWriteService(db)
-        kotlinx.coroutines.runBlocking {
-            service.postInvoice(PostInvoiceCommand(invoice(), journal("INVOICE", "inv-1"), mutation("INVOICE", "inv-1")))
-        }
+        service.postInvoice(PostInvoiceCommand(invoice(), journal("INVOICE", "inv-1"), mutation("INVOICE", "inv-1")))
         assertEquals(listOf("begin", "invoice", "lines", "journal", "outbox", "commit"), db.events)
     }
 
-    @Test fun invalidInvoiceDoesNotOpenTransaction() {
+    @Test fun invalidInvoiceDoesNotOpenTransaction() = runTest {
         val db = FakeDatabase()
         val service = AccountingWriteService(db)
         val invalid = invoice().copy(lines = emptyList())
         assertFailsWith<IllegalArgumentException> {
-            kotlinx.coroutines.runBlocking {
-                service.postInvoice(PostInvoiceCommand(invalid, journal("INVOICE", "inv-1"), mutation("INVOICE", "inv-1")))
-            }
+            service.postInvoice(PostInvoiceCommand(invalid, journal("INVOICE", "inv-1"), mutation("INVOICE", "inv-1")))
         }
         assertEquals(emptyList(), db.events)
     }
