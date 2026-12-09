@@ -215,9 +215,9 @@ SELECT * FROM local_journal_lines WHERE journal_entry_id = ?;
 insertLocalDocument:
 INSERT INTO local_documents(
     id, business_id, party_id, document_type, document_number, status,
-    document_date, subtotal_paise, discount_paise, tax_paise, total_paise,
+    document_date, due_date, subtotal_paise, discount_paise, tax_paise, total_paise,
     paid_paise, revision, created_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 deleteLocalDocumentLines:
 DELETE FROM local_document_lines WHERE document_id = ?;
@@ -247,3 +247,41 @@ SELECT mutation_id AS mutationId, business_id AS businessId, entity_type AS enti
        entity_id AS entityId, operation, payload_json AS payloadJson,
        created_at AS createdAt, attempt_count AS attemptCount
 FROM local_sync_outbox WHERE mutation_id = ?;
+
+
+insertLocalPayment:
+INSERT INTO local_payments(
+    id, business_id, party_id, payment_number, direction, payment_method,
+    amount_paise, payment_date, reference, status, revision, created_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+insertLocalPaymentAllocation:
+INSERT INTO local_payment_allocations(
+    id, payment_id, document_id, amount_paise
+) VALUES (?, ?, ?, ?);
+
+
+insertLocalBusinessProfile:
+INSERT INTO local_business_profile(id, legal_name, gstin, state_code, updated_at)
+VALUES (?, ?, ?, ?, ?);
+
+insertLocalParty:
+INSERT INTO local_parties(
+    id, business_id, party_type, name, phone,
+    opening_balance_paise, opening_balance_side, is_active, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+countLocalDocuments:
+SELECT COUNT(*) FROM local_documents;
+
+countLocalDocumentLines:
+SELECT COUNT(*) FROM local_document_lines;
+
+countLocalPayments:
+SELECT COUNT(*) FROM local_payments;
+
+countLocalJournalEntries:
+SELECT COUNT(*) FROM local_journal_entries;
+
+countLocalOutbox:
+SELECT COUNT(*) FROM local_sync_outbox;

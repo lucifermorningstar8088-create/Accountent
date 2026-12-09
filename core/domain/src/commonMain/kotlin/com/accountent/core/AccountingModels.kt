@@ -35,7 +35,12 @@ data class Invoice(
     val issuedAt: Instant,
     val lines: List<InvoiceLine>,
     val status: DocumentStatus,
-    val revision: Long = 1
+    val revision: Long = 1,
+    /** Required by persistent adapters; null keeps older domain-only callers source-compatible. */
+    val businessId: RecordId? = null,
+    val documentType: DocumentType = DocumentType.SALE,
+    val supplyType: SupplyType = SupplyType.INTRA_STATE,
+    val dueDate: Instant? = null
 )
 
 data class Payment(
@@ -44,7 +49,12 @@ data class Payment(
     val amount: Money,
     val receivedAt: Instant,
     val reference: String? = null,
-    val revision: Long = 1
+    val revision: Long = 1,
+    /** Required by persistent adapters; null keeps older domain-only callers source-compatible. */
+    val businessId: RecordId? = null,
+    val paymentNumber: String = id.value,
+    val direction: PaymentDirection = PaymentDirection.RECEIVED,
+    val method: PaymentMethod = PaymentMethod.CASH
 )
 
 data class PaymentAllocation(
