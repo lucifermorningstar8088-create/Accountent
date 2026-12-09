@@ -6,7 +6,6 @@ at input boundaries; floats are deliberately rejected to avoid binary rounding.
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from typing import SupportsInt
 
 PAISE_PER_RUPEE = 100
 _PAISE = Decimal(PAISE_PER_RUPEE)
