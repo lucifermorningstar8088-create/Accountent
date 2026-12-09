@@ -215,9 +215,9 @@ SELECT * FROM local_journal_lines WHERE journal_entry_id = ?;
 insertLocalDocument:
 INSERT INTO local_documents(
     id, business_id, party_id, document_type, document_number, status,
-    document_date, subtotal_paise, discount_paise, tax_paise, total_paise,
+    document_date, due_date, subtotal_paise, discount_paise, tax_paise, total_paise,
     paid_paise, revision, created_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 deleteLocalDocumentLines:
 DELETE FROM local_document_lines WHERE document_id = ?;
