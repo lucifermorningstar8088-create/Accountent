@@ -18,15 +18,17 @@ Accountent has schema/RLS migrations, atomic invoice/payment posting RPCs, and i
 - `202612090002_atomic_posting.sql`: transaction-scoped invoice and payment posting RPCs.
 - `202612090003_validate_item_tax_rate.sql`: rejects invoice line GST rates that differ from the catalog item's rate and blocks inactive catalog items on new invoice lines.
 - `202612090004_balanced_journal_guard.sql`: deferrable transaction-end validation requiring posted journal entries to have at least two lines and equal debit/credit totals; client-side journal mutations are revoked.
+- `202612090005_invoice_journal_stock.sql`: extends invoice posting to create balanced journal lines and aggregated stock movements in the same transaction; stores per-line cost snapshots.
 - `tests/database/tenant_rls.test.sql`: basic tenant isolation and read-only role tests.
 - `tests/database/item_tax_validation.test.sql`: validates server-side catalog GST enforcement.
 - `tests/database/journal_balance.test.sql`: tests rejection of unbalanced and empty journal entries.
+- `tests/database/invoice_journal_stock.test.sql`: checks a posted sale's journal totals, negative stock movement, and saved cost.
 
 ## Important limitations
 
 - No live Supabase project is connected; no migration or SQL test has been run against PostgreSQL in this workflow.
-- Atomic invoice posting does not yet create journal entries or stock movements in the same transaction. The new journal guard validates entries when created, but does not yet generate invoice accounting.
-- Return documents still require dedicated credit-note/accounting semantics.
+- Invoice posting now creates journal entries and stock movements transactionally. Stock return valuation is provisional because original invoice linkage and return-specific cost reversal are not yet modeled.
+- Return documents still require dedicated credit-note/accounting semantics and original-document linkage. Sale-return inventory cost currently uses the item's current purchase-price snapshot, not the original sale's cost.
 - Duplicate/idempotent retries, tax rounding policy, and immutable audit trail need further work.
 - Multi-device sync, change-feed cursor protocol, local SQLite outbox processing, and conflict resolution are not implemented.
 
