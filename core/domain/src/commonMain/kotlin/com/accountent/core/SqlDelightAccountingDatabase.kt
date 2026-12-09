@@ -128,6 +128,9 @@ class SqlDelightAccountingDatabase(
         }
 
         override fun saveStockMovement(movement: StockMovementCommand) {
+            // Stock-only transactions have no invoice/payment to establish scope.
+            // Set the business context before enqueue() validates the outbox.
+            businessId = movement.businessId.value
             queries.insertLocalStockMovement(
                 movement.id.value,
                 movement.businessId.value,
