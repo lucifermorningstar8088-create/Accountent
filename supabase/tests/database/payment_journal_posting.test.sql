@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(6);
 
 insert into auth.users (id,aud,role,email,created_at,updated_at)
 values ('11000000-0000-4000-8000-000000000031','authenticated','authenticated','payment-posting@example.test',now(),now())
@@ -33,6 +33,18 @@ select public.post_payment(
   'PAY-REC-1','RECEIVED','UPI',5000,current_date,
   '[{"invoice_id":"'||(select id::text from public.invoices where invoice_number='PAY-INV-1')||'","amount_paise":4000}]'::jsonb,
   'UPI ref','Partial receipt with advance'
+);
+
+select is(
+  public.post_payment(
+    '21000000-0000-4000-8000-000000000031',
+    '31000000-0000-4000-8000-000000000031',
+    'PAY-REC-1','RECEIVED','UPI',5000,current_date,
+    '[{"invoice_id":"'||(select id::text from public.invoices where invoice_number='PAY-INV-1')||'","amount_paise":4000}]'::jsonb,
+    'UPI ref','Partial receipt with advance'
+  ),
+  (select id from public.payments where payment_number='PAY-REC-1'),
+  'Exact retry returns the original payment without duplicate posting'
 );
 
 select is(
