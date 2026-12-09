@@ -247,3 +247,16 @@ SELECT mutation_id AS mutationId, business_id AS businessId, entity_type AS enti
        entity_id AS entityId, operation, payload_json AS payloadJson,
        created_at AS createdAt, attempt_count AS attemptCount
 FROM local_sync_outbox WHERE mutation_id = ?;
+
+
+insertLocalPayment:
+INSERT INTO local_payments(
+    id, business_id, party_id, payment_number, direction, payment_method,
+    amount_paise, payment_date, reference, status, revision, created_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+insertLocalPaymentAllocation:
+INSERT INTO local_payment_allocations(
+    id, payment_id, document_id, amount_paise
+) VALUES (?, ?, ?, ?);
+
